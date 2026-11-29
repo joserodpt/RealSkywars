@@ -17,10 +17,9 @@ package joserodpt.realskywars.api.player;
 
 import joserodpt.realskywars.api.config.RSWConfig;
 import joserodpt.realskywars.api.config.TranslatableLine;
-import joserodpt.realskywars.api.utils.CustomItems;
-import joserodpt.realskywars.api.utils.PlayerHeads;
 import joserodpt.realutils.item.ItemStackSpringer;
 import joserodpt.realutils.item.Items;
+import joserodpt.realutils.item.PlayerHeads;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 
@@ -151,7 +150,7 @@ public enum RSWPlayerItems {
             itemData.put(ItemStackSpringer.ItemCategories.ITEM_FLAGS.name(), itemFlags);
         }
 
-        ItemStack configuredItem = CustomItems.deserialize(itemData);
+        ItemStack configuredItem = ItemStackSpringer.getItemDeSerialized(itemData);
         return configuredItem != null ? configuredItem : Items.createItem(defaultMaterial, defaultAmount, defaultName);
     }
 
@@ -162,7 +161,7 @@ public enum RSWPlayerItems {
             case ITEM_PROFILE:
                 ItemStack profile = getConfiguredItem("Profile", Material.PLAYER_HEAD, 1, TranslatableLine.ITEM_PROFILE_NAME.get(p));
                 if (p.getPlayer() != null) {
-                    PlayerHeads.applyPlayerTexture(profile, p.getPlayer());
+                    PlayerHeads.apply(profile, p.getPlayer());
                 }
                 return profile;
             case ITEM_SETCAGE:

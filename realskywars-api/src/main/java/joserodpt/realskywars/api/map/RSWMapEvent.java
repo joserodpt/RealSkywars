@@ -19,10 +19,10 @@ import joserodpt.realskywars.api.config.RSWConfig;
 import joserodpt.realskywars.api.config.TranslatableLine;
 import joserodpt.realskywars.api.config.TranslatableList;
 import joserodpt.realskywars.api.player.RSWPlayer;
-import joserodpt.realskywars.api.utils.CustomItems;
 import joserodpt.realskywars.api.utils.Format;
 import joserodpt.realutils.item.ItemStackSpringer;
 import joserodpt.realutils.item.Items;
+import joserodpt.realutils.item.ItemsAdder;
 import joserodpt.realutils.text.Text;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -206,11 +206,11 @@ public class RSWMapEvent {
         String id = configured.isEmpty() ? "SPONGE" : configured.get(0).trim();
 
         Map<String, Object> data = new HashMap<>();
-        data.put(ItemStackSpringer.ItemCategories.MATERIAL.name(), CustomItems.isItemsAdderId(id) ? id : id.toUpperCase());
+        data.put(ItemStackSpringer.ItemCategories.MATERIAL.name(), ItemsAdder.isId(id) ? id : id.toUpperCase());
         data.put(ItemStackSpringer.ItemCategories.AMOUNT.name(), 1);
         data.put(ItemStackSpringer.ItemCategories.NAME.name(), RSWConfig.file().getString("Config.LuckyBlock.Item-Name", "&e&lLucky Block"));
 
-        ItemStack item = CustomItems.deserialize(data);
+        ItemStack item = ItemStackSpringer.getItemDeSerialized(data);
         if (item == null) {
             return;
         }

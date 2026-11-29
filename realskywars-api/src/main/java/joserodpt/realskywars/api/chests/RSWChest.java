@@ -28,7 +28,6 @@ import joserodpt.realskywars.api.map.RSWMap;
 import joserodpt.realskywars.api.map.RSWMapEvent;
 import joserodpt.realskywars.api.player.RSWPlayer;
 import joserodpt.realskywars.api.utils.CountdownTimer;
-import joserodpt.realskywars.api.utils.CustomItems;
 import joserodpt.realutils.item.ItemStackSpringer;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -274,7 +273,7 @@ public class RSWChest {
         }
 
         private RSWChestItem createSWChestItemFromMap(Map<?, ?> map) {
-            ItemStack itemStack = CustomItems.deserialize(ImmutableMap.copyOf((Map<String, Object>) map.get("Item")));
+            ItemStack itemStack = ItemStackSpringer.getItemDeSerialized(ImmutableMap.copyOf((Map<String, Object>) map.get("Item")));
             Integer chance = (Integer) map.get("Chance");
             return new RSWChestItem(itemStack, chance);
         }

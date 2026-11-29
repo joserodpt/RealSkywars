@@ -23,7 +23,6 @@ import joserodpt.realskywars.api.config.TranslatableLine;
 import joserodpt.realskywars.api.kits.RSWKit;
 import joserodpt.realskywars.api.player.RSWPlayer;
 import joserodpt.realskywars.api.shop.RSWBuyableItem;
-import joserodpt.realskywars.api.utils.PlayerHeads;
 import joserodpt.realskywars.plugin.gui.guis.AchievementViewerGUI;
 import joserodpt.realskywars.plugin.gui.guis.GameHistoryGUI;
 import joserodpt.realskywars.plugin.gui.guis.KitSettingsGUI;
@@ -77,7 +76,7 @@ public class GUIManager {
                 inventory.addItem(e -> {
                     p.teleport(s.getPlayer().getLocation());
                     p.sendMessage(TranslatableLine.COMPASS_TELEPORT.with(NAME, s.getDisplayName()).get(p, true));
-                }, PlayerHeads.createHead(s.getPlayer(), 1, "&b" + s.getDisplayName(), Collections.singletonList("&c" + String.format("%.2f", s.getPlayer().getHealth()))), i);
+                }, Items.createHead(s.getPlayer(), 1, "&b" + s.getDisplayName(), Collections.singletonList("&c" + String.format("%.2f", s.getPlayer().getHealth()))), i);
                 ++i;
             }
         }
@@ -148,7 +147,7 @@ public class GUIManager {
         }, Items.createItem(Material.BOOKSHELF, 1, TranslatableLine.ACHIEVEMENTS.get(p), Collections.singletonList(TranslatableLine.MENU_PLAYERP_VIEWITEM.get(p))), 12);
 
         inventory.addItem(e -> {
-        }, PlayerHeads.createHead(p.getPlayer(), 1, "&9" + p.getName(), p.getStats()), 14);
+        }, Items.createHead(p.getPlayer(), 1, "&9" + p.getName(), p.getStats()), 14);
 
         //settings
         if (!p.isInMatch()) {
