@@ -17,9 +17,9 @@ package joserodpt.realskywars.api.effects;
 
 import joserodpt.realskywars.api.RealSkywarsAPI;
 import joserodpt.realskywars.api.player.RSWPlayer;
+import joserodpt.realutils.sound.Sfx;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.entity.FallingBlock;
 import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.scheduler.BukkitTask;
@@ -83,7 +83,7 @@ public class RSWBlockWinTrail implements RSWTrail {
                 default:
                     break;
             }
-            p.getPlayer().playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 50, 50);
+            Sfx.CLICK.play(p.getPlayer());
         }, 5, 1);
 
         Bukkit.getScheduler().scheduleSyncDelayedTask(RealSkywarsAPI.getInstance().getPlugin(), this::cancelTask, this.executionTime * 20L);

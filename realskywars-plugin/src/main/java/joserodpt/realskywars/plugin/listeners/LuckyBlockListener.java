@@ -20,11 +20,11 @@ import joserodpt.realskywars.api.config.RSWConfig;
 import joserodpt.realskywars.api.player.RSWPlayer;
 import joserodpt.realutils.item.ItemStackSpringer;
 import joserodpt.realutils.item.ItemsAdder;
+import joserodpt.realutils.sound.Sfx;
 import joserodpt.realutils.text.Text;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -222,12 +222,8 @@ public class LuckyBlockListener implements Listener {
     }
 
     private void playFeedback(Location location) {
-        String sound = RSWConfig.file().getString("Config.LuckyBlock.Sound", "ENTITY_PLAYER_LEVELUP");
-        try {
-            location.getWorld().playSound(location, Sound.valueOf(sound.toUpperCase()), 1f, 1.2f);
-        } catch (IllegalArgumentException ignored) {
-            //an unknown sound just means no sound
-        }
+        //a Bukkit name or a key; an unknown one just means no sound
+        Sfx.playAt(location, RSWConfig.file().getString("Config.LuckyBlock.Sound", "ENTITY_PLAYER_LEVELUP"), 1f, 1.2f);
         location.getWorld().spawnParticle(Particle.TOTEM, location.clone().add(.5, .5, .5), 18, .35, .35, .35, .1);
     }
 

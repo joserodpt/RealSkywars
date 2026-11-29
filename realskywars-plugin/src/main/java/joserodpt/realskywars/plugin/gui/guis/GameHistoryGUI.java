@@ -25,9 +25,9 @@ import joserodpt.realskywars.api.utils.Pair;
 import joserodpt.realskywars.plugin.gui.GUIManager;
 import joserodpt.realutils.gui.Pagination;
 import joserodpt.realutils.item.Items;
+import joserodpt.realutils.sound.Sfx;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -139,14 +139,14 @@ public class GameHistoryGUI {
                             case 35:
                                 if (!current.lastPage()) {
                                     nextPage(current);
-                                    p.getPlayer().playSound(p.getPlayer().getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 50, 50);
+                                    Sfx.NAVIGATE.play(p.getPlayer());
                                 }
                                 break;
                             case 18:
                             case 27:
                                 if (!current.firstPage()) {
                                     backPage(current);
-                                    p.getPlayer().playSound(p.getPlayer().getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 50, 50);
+                                    Sfx.NAVIGATE.play(p.getPlayer());
                                 }
                                 break;
                         }

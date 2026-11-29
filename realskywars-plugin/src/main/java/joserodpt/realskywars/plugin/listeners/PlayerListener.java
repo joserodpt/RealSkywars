@@ -37,11 +37,11 @@ import joserodpt.realskywars.plugin.gui.guis.PlayerGUI;
 import joserodpt.realskywars.plugin.gui.guis.PlayerItemsGUI;
 import joserodpt.realskywars.plugin.gui.guis.ShopGUI;
 import joserodpt.realskywars.plugin.gui.guis.VoteGUI;
+import joserodpt.realutils.sound.Sfx;
 import joserodpt.realutils.text.Text;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Chest;
 import org.bukkit.block.Sign;
@@ -247,7 +247,7 @@ public class PlayerListener implements Listener {
                                 return;
                             }
                             TeamSelectorGUI.open(p, (TeamsMode) p.getMatch());
-                            e.getPlayer().playSound(e.getPlayer().getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 50, 50);
+                            Sfx.NAVIGATE.play(e.getPlayer());
                             return;
                         }
 
@@ -276,7 +276,7 @@ public class PlayerListener implements Listener {
                                             break;
                                         }
                                         openKitMenu(p);
-                                        e.getPlayer().playSound(e.getPlayer().getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 50, 50);
+                                        Sfx.NAVIGATE.play(e.getPlayer());
                                         break;
                                     case MINECART:
                                         e.setCancelled(true);
@@ -302,7 +302,7 @@ public class PlayerListener implements Listener {
                                         break;
                                     case MAP:
                                         e.setCancelled(true);
-                                        e.getPlayer().playSound(e.getPlayer().getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 50, 50);
+                                        Sfx.NAVIGATE.play(e.getPlayer());
                                         GUIManager.openSpectate(p);
                                         break;
                                     case MINECART:
@@ -314,7 +314,7 @@ public class PlayerListener implements Listener {
                                         if (RSWConfig.file().getBoolean("Config.Shops.Enable-Spectator-Shop")) {
                                             ShopGUI ss = new ShopGUI(p, RSWBuyableItem.ItemCategory.SPEC_SHOP);
                                             ss.openInventory(p);
-                                            e.getPlayer().playSound(e.getPlayer().getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 50, 50);
+                                            Sfx.NAVIGATE.play(e.getPlayer());
                                         }
                                         break;
                                     default:
@@ -356,19 +356,19 @@ public class PlayerListener implements Listener {
                             case PLAYER_HEAD:
                                 e.setCancelled(true);
                                 GUIManager.openPlayerProfile(p);
-                                e.getPlayer().playSound(e.getPlayer().getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 50, 50);
+                                Sfx.NAVIGATE.play(e.getPlayer());
                                 break;
                             case NETHER_STAR:
                                 e.setCancelled(true);
                                 MapsListGUI.open(p);
-                                e.getPlayer().playSound(e.getPlayer().getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 50, 50);
+                                Sfx.NAVIGATE.play(e.getPlayer());
                                 break;
                             case EMERALD:
                                 e.setCancelled(true);
                                 if (RSWConfig.file().getBoolean("Config.Shops.Enable-Shop")) {
                                     ShopGUI ss = new ShopGUI(p, RSWBuyableItem.ItemCategory.CAGE_BLOCK);
                                     ss.openInventory(p);
-                                    e.getPlayer().playSound(e.getPlayer().getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 50, 50);
+                                    Sfx.NAVIGATE.play(e.getPlayer());
                                 }
 
                                 break;

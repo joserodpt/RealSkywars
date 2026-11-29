@@ -25,9 +25,9 @@ import joserodpt.realutils.gui.Pagination;
 import joserodpt.realutils.input.PlayerInput;
 import joserodpt.realutils.item.ItemStackSpringer;
 import joserodpt.realutils.item.Items;
+import joserodpt.realutils.sound.Sfx;
 import joserodpt.realutils.text.Text;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
@@ -117,7 +117,7 @@ public final class LuckyBlockEditorGUI {
                 return;
             }
             LuckyBlockRewards.addItem(clicked.clone(), 1);
-            this.player.playSound(this.player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1f, 1.2f);
+            Sfx.ADD.play(this.player);
             this.say("&aAdded &f" + clicked.getAmount() + "x " + displayName(clicked) + " &aas a reward.");
             //the new reward lands on the last page
             new LuckyBlockEditorGUI(this.player, Integer.MAX_VALUE).open();
@@ -137,7 +137,7 @@ public final class LuckyBlockEditorGUI {
     private void clickReward(int index, ClickType click) {
         if (click == ClickType.DROP || click == ClickType.CONTROL_DROP) {
             this.edit(rewards -> rewards.remove(index));
-            this.player.playSound(this.player.getLocation(), Sound.ENTITY_ITEM_BREAK, 1f, 1f);
+            Sfx.REMOVE.play(this.player);
             return;
         }
         if (click.isShiftClick()) {
@@ -172,6 +172,7 @@ public final class LuckyBlockEditorGUI {
                         weight = -1;
                     }
                     if (weight < 0) {
+                        Sfx.ERROR.play(this.player);
                         this.say("&c" + input + " isn't a weight: type 0 or more.");
                         this.reopen();
                         return;
@@ -199,11 +200,13 @@ public final class LuckyBlockEditorGUI {
                             amount = 0;
                         }
                         if (amount < 1 || amount > material.getMaxStackSize()) {
+                            Sfx.ERROR.play(this.player);
                             this.say("&c" + input + " isn't an amount: type 1 to " + material.getMaxStackSize() + ".");
                             this.reopen();
                             return;
                         }
                         LuckyBlockRewards.addItem(new ItemStack(material, amount), 1);
+                        Sfx.ADD.play(this.player);
                         this.say("&aAdded &f" + amount + "x " + Text.beautifyMaterialName(material) + " &aas a reward.");
                         new LuckyBlockEditorGUI(this.player, Integer.MAX_VALUE).open();
                     }, input -> this.reopen());

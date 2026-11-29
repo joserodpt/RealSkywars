@@ -53,6 +53,7 @@ import joserodpt.realskywars.plugin.listeners.LuckyBlockRewards;
 import joserodpt.realutils.dialog.Dialogs;
 import joserodpt.realutils.item.ItemStackSpringer;
 import joserodpt.realutils.BuildInfo;
+import joserodpt.realutils.sound.Sfx;
 import joserodpt.realutils.text.Text;
 import net.md_5.bungee.api.chat.ClickEvent;
 import net.md_5.bungee.api.chat.ComponentBuilder;
@@ -276,7 +277,7 @@ public class RealSkywarsCMD extends BaseCommandWA {
             RSWPlayer p = rs.getPlayerManagerAPI().getPlayer((Player) commandSender);
             ShopGUI ss = new ShopGUI(p, RSWBuyableItem.ItemCategory.SPEC_SHOP);
             ss.openInventory(p);
-            p.getPlayer().playSound(p.getPlayer().getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 50, 50);
+            Sfx.NAVIGATE.play(p.getPlayer());
         } else {
             commandSender.sendMessage(onlyPlayer);
         }
@@ -512,7 +513,7 @@ public class RealSkywarsCMD extends BaseCommandWA {
             return;
         }
 
-        player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 50, 50);
+        Sfx.NAVIGATE.play(player);
         Text.send(commandSender, prefix + "&fPlaced hologram &b" + created.getId() + " &7(" + hologramType.name() + ")&f here.");
         if (!created.isActive()) {
             Text.send(commandSender, prefix + "&cNo hologram plugin is installed, so it will not be visible. Install HolographicDisplays or DecentHolograms.");
@@ -533,7 +534,7 @@ public class RealSkywarsCMD extends BaseCommandWA {
         rs.getLobbyHologramManagerAPI().removeHologram(name);
         if (commandSender instanceof Player) {
             Player player = (Player) commandSender;
-            player.playSound(player.getLocation(), Sound.ENTITY_ITEM_BREAK, 50, 50);
+            Sfx.REMOVE.play(player);
         }
         Text.send(commandSender, prefix + "&fRemoved hologram &b" + name + "&f.");
     }

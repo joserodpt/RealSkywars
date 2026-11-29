@@ -24,9 +24,9 @@ import joserodpt.realskywars.api.utils.bedrock.BedrockForms;
 import joserodpt.realskywars.plugin.gui.bedrock.BedrockMenus;
 import joserodpt.realutils.gui.Pagination;
 import joserodpt.realutils.item.Items;
+import joserodpt.realutils.sound.Sfx;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -148,14 +148,14 @@ public class MapsListGUI {
                             case 35:
                                 if (!current.lastPage()) {
                                     nextPage(current);
-                                    p.getPlayer().playSound(p.getPlayer().getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 50, 50);
+                                    Sfx.NAVIGATE.play(p.getPlayer());
                                 }
                                 break;
                             case 18:
                             case 27:
                                 if (!current.firstPage()) {
                                     backPage(current);
-                                    p.getPlayer().playSound(p.getPlayer().getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 50, 50);
+                                    Sfx.NAVIGATE.play(p.getPlayer());
                                 }
                                 break;
                         }
@@ -178,7 +178,7 @@ public class MapsListGUI {
 
                 gp.closeInventory();
                 MapsListGUI.open(gp);
-                gp.getPlayer().playSound(gp.getPlayer().getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 50, 50);
+                Sfx.NAVIGATE.play(gp.getPlayer());
             }
 
             private void backPage(MapsListGUI asd) {
