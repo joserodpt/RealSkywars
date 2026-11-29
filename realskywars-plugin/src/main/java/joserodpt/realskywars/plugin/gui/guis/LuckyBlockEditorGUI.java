@@ -97,7 +97,8 @@ public final class LuckyBlockEditorGUI {
             List<Integer> shown = pages.getPage(this.page);
             for (int i = 0; i < shown.size(); i++) {
                 int index = shown.get(i);
-                gui.setItem(event -> this.clickReward(index, event.getClick()), this.icon(rewards.get(index), total), REWARD_SLOTS[i]);
+                Map<String, Object> drawn = rewards.get(index);
+                gui.setItem(event -> this.clickReward(index, drawn, event.getClick()), this.icon(drawn, total), REWARD_SLOTS[i]);
             }
         }
 
@@ -134,33 +135,43 @@ public final class LuckyBlockEditorGUI {
         new LuckyBlockEditorGUI(this.player, this.page).open();
     }
 
-    private void clickReward(int index, ClickType click) {
+    private void clickReward(int index, Map<String, Object> drawn, ClickType click) {
         if (click == ClickType.DROP || click == ClickType.CONTROL_DROP) {
-            this.edit(rewards -> rewards.remove(index));
-            Sfx.REMOVE.play(this.player);
+            if (this.edit(index, drawn, rewards -> rewards.remove(index))) {
+                Sfx.REMOVE.play(this.player);
+            }
             return;
         }
         if (click.isShiftClick()) {
-            this.askWeight(index);
+            this.askWeight(index, drawn);
             return;
         }
         double change = click.isRightClick() ? -1 : 1;
-        this.edit(rewards -> LuckyBlockRewards.setWeight(rewards.get(index), LuckyBlockRewards.weight(rewards.get(index)) + change));
+        this.edit(index, drawn, rewards -> LuckyBlockRewards.setWeight(rewards.get(index), LuckyBlockRewards.weight(rewards.get(index)) + change));
     }
 
-    /** Changes the saved table and redraws, unless it changed underneath (a reload, another editor). */
-    private void edit(java.util.function.Consumer<List<Map<String, Object>>> change) {
+    /**
+     * Changes the reward at this index and redraws - only if it is still the reward that was drawn
+     * there. Another editor or a reload may have changed the table since, and an index alone would
+     * then point at a different reward.
+     *
+     * @return whether the change was made
+     */
+    private boolean edit(int index, Map<String, Object> drawn, java.util.function.Consumer<List<Map<String, Object>>> change) {
         List<Map<String, Object>> rewards = LuckyBlockRewards.list();
-        try {
+        boolean same = index < rewards.size() && rewards.get(index).equals(drawn);
+        if (same) {
             change.accept(rewards);
-        } catch (IndexOutOfBoundsException e) {
-            //the table was changed elsewhere since this page was drawn
+            LuckyBlockRewards.save(rewards);
+        } else {
+            Sfx.ERROR.play(this.player);
+            this.say("&cThe rewards changed since this page was drawn. Here they are as they are now.");
         }
-        LuckyBlockRewards.save(rewards);
         this.reopen();
+        return same;
     }
 
-    private void askWeight(int index) {
+    private void askWeight(int index, Map<String, Object> drawn) {
         new PlayerInput(this.player, true,
                 Arrays.asList("&eWeight", "&fType the reward's weight"),
                 Arrays.asList("&9Lucky Blocks &8| &fWeight", "&7How often this reward is picked, next to the others. 0 never gives it."),
@@ -178,7 +189,7 @@ public final class LuckyBlockEditorGUI {
                         return;
                     }
                     double chosen = weight;
-                    this.edit(rewards -> LuckyBlockRewards.setWeight(rewards.get(index), chosen));
+                    this.edit(index, drawn, rewards -> LuckyBlockRewards.setWeight(rewards.get(index), chosen));
                 }, input -> this.reopen());
     }
 

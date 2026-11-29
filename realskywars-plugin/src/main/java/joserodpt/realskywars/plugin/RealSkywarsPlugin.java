@@ -79,6 +79,7 @@ import joserodpt.realskywars.plugin.managers.DatabaseManager;
 import joserodpt.realutils.RealUtils;
 import joserodpt.realutils.dialog.Dialogs;
 import joserodpt.realutils.input.PlayerInput;
+import joserodpt.realutils.item.ItemsAdder;
 import joserodpt.realutils.text.Text;
 import joserodpt.realutils.update.UpdateChecker;
 import net.milkbowl.vault.economy.Economy;
@@ -205,6 +206,14 @@ public class RealSkywarsPlugin extends JavaPlugin {
         realSkywars.getShopManagerAPI().loadShopItems();
         realSkywars.getKitManagerAPI().loadKits();
         getLogger().info("Loaded " + realSkywars.getKitManagerAPI().getKits().size() + " kits.");
+
+        //ItemsAdder loads its items after the server starts: what was read before then holds placeholders
+        ItemsAdder.afterLoad(this, () -> {
+            realSkywars.getLanguageManagerAPI().loadLanguages();
+            realSkywars.getShopManagerAPI().loadShopItems();
+            realSkywars.getKitManagerAPI().loadKits();
+            getLogger().info("ItemsAdder has loaded its items: read the kits, shop and language icons again.");
+        });
 
         realSkywars.getMapManagerAPI().loadMaps();
         getLogger().info("Loaded " + realSkywars.getMapManagerAPI().getMaps(MapManagerAPI.MapGamemodes.ALL).size() + " maps.");

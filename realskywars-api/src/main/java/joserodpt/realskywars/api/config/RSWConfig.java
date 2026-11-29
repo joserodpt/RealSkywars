@@ -29,8 +29,9 @@ public class RSWConfig {
         config = YamlConfig.of(rm, name).versioned("Version").keeping("Lobby", "Waiting-Lobby").load();
     }
 
+    /** The config, or null until {@link #setup} has run: text is coloured before then. */
     public static YamlDocument file() {
-        return config.file();
+        return config == null ? null : config.file();
     }
 
     public static void save() {

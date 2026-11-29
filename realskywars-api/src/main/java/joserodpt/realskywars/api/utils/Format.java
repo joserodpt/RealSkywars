@@ -100,21 +100,39 @@ public class Format {
      * Translates the legacy codes MiniMessage does not understand, so one line
      * can mix "&l" with "<gradient:...>".
      */
+    //&x&R&R&G&G&B&B (what a §x hex colour becomes), &#RRGGBB, &0-&f, and &k-&o / &r
+    private static final Pattern LEGACY_CODE = Pattern.compile("&x((?:&[0-9a-fA-F]){6})|&#([0-9a-fA-F]{6})|&([0-9a-fA-F])|&([k-orK-OR])");
+
+    /**
+     * Translates the legacy codes MiniMessage does not understand, so one line can mix "&l" with
+     * "<gradient:...>". A legacy colour ends bold, italic and the like, where a MiniMessage colour
+     * doesn't: each becomes a reset followed by the colour.
+     */
     private static String legacyToMiniMessage(String value) {
-        String result = value;
-
-        for (int i = 0; i < LEGACY_COLORS.length; i++) {
-            String code = Integer.toHexString(i);
-            result = result.replace("&" + code, "<" + LEGACY_COLORS[i] + ">");
-            result = result.replace("&" + code.toUpperCase(), "<" + LEGACY_COLORS[i] + ">");
+        java.util.regex.Matcher m = LEGACY_CODE.matcher(value);
+        StringBuilder out = new StringBuilder();
+        while (m.find()) {
+            String tag;
+            if (m.group(1) != null) {
+                tag = "<reset><#" + m.group(1).replace("&", "") + ">";
+            } else if (m.group(2) != null) {
+                tag = "<reset><#" + m.group(2) + ">";
+            } else if (m.group(3) != null) {
+                tag = "<reset><" + LEGACY_COLORS[Integer.parseInt(m.group(3), 16)] + ">";
+            } else {
+                switch (Character.toLowerCase(m.group(4).charAt(0))) {
+                    case 'k': tag = "<obfuscated>"; break;
+                    case 'l': tag = "<bold>"; break;
+                    case 'm': tag = "<strikethrough>"; break;
+                    case 'n': tag = "<underlined>"; break;
+                    case 'o': tag = "<italic>"; break;
+                    default: tag = "<reset>";
+                }
+            }
+            m.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(tag));
         }
-
-        return result.replace("&k", "<obfuscated>")
-                .replace("&l", "<bold>")
-                .replace("&m", "<strikethrough>")
-                .replace("&n", "<underlined>")
-                .replace("&o", "<italic>")
-                .replace("&r", "<reset>");
+        m.appendTail(out);
+        return out.toString();
     }
 
     public static String formatSeconds(int n) {

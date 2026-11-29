@@ -122,7 +122,9 @@ public class LobbyHologramManager extends LobbyHologramManagerAPI {
                 //a match that ended while the query was running wins over the stored row
                 if (this.lastWinnerName == null) {
                     this.lastWinnerName = row.getPlayerName();
-                    this.lastWinnerMap = row.getMap();
+                    //the history keeps the map's name; the hologram shows its display name, as a live win does
+                    RSWMap map = this.rsa.getMapManagerAPI().getMap(row.getMap());
+                    this.lastWinnerMap = map == null ? row.getMap() : map.getDisplayName();
                     this.lastWinnerDate = row.getDate();
                     this.refreshLastWinner();
                 }

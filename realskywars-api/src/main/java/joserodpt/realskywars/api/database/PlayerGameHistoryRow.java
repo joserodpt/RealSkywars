@@ -62,6 +62,10 @@ public class PlayerGameHistoryRow {
     @DatabaseField(columnName = "date")
     private String date;
 
+    /** When the game ended, in epoch milliseconds: what the history is ordered by. 0 on older rows. */
+    @DatabaseField(columnName = "ended_at")
+    private long ended_at;
+
     //from conversion
     public PlayerGameHistoryRow(Player p, String map, String mode, Boolean ranked, int players, Boolean win, int time, String date) {
         this.player_uuid = p.getUniqueId();
@@ -88,6 +92,7 @@ public class PlayerGameHistoryRow {
         this.win = win;
         this.time = time;
         this.date = Format.getDateAndTime();
+        this.ended_at = System.currentTimeMillis();
     }
 
     public PlayerGameHistoryRow() {
@@ -129,6 +134,10 @@ public class PlayerGameHistoryRow {
 
     public String getDate() {
         return date;
+    }
+
+    public long getEndedAt() {
+        return this.ended_at;
     }
 
     public Date getFormattedDateObject() {

@@ -382,11 +382,12 @@ public class TeamsMode extends RSWMap {
             return;
         }
 
+        this.setState(MapState.FINISHING);
+
+        //after FINISHING, as in SoloMode: a listener that removes a winner can't re-enter checkWin
         if (!winRSWTeam.getMembers().isEmpty()) {
             Bukkit.getPluginManager().callEvent(new RSWPlayerWinEvent(winRSWTeam.getMembers().get(0), winRSWTeam.getMembers(), this));
         }
-
-        this.setState(MapState.FINISHING);
 
         super.stopMatchTimers();
 

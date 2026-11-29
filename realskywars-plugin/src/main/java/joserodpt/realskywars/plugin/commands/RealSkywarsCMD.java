@@ -25,6 +25,7 @@ import joserodpt.realskywars.api.RealSkywarsAPI;
 import joserodpt.realskywars.api.chests.RSWChest;
 import joserodpt.realskywars.api.chests.TierViewer;
 import joserodpt.realskywars.api.config.RSWConfig;
+import joserodpt.realskywars.api.config.RSWHologramConfig;
 import joserodpt.realskywars.api.config.RSWLanguage;
 import joserodpt.realskywars.api.config.TranslatableLine;
 import joserodpt.realskywars.api.config.TranslatableList;
@@ -526,7 +527,9 @@ public class RealSkywarsCMD extends BaseCommandWA {
             return;
         }
 
-        if (rs.getLobbyHologramManagerAPI().getHologram(name) == null) {
+        //one placed in a world that isn't loaded is only in holograms.yml, and is deleted from there
+        boolean inConfig = RSWHologramConfig.file() != null && RSWHologramConfig.file().contains("Holograms." + name);
+        if (rs.getLobbyHologramManagerAPI().getHologram(name) == null && !inConfig) {
             Text.send(commandSender, prefix + "&cThere is no hologram named &f" + name + "&c.");
             return;
         }

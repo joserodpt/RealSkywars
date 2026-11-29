@@ -28,7 +28,10 @@ import com.j256.ormlite.stmt.QueryBuilder;
 import com.j256.ormlite.support.ConnectionSource;
 import com.j256.ormlite.support.DatabaseConnection;
 import com.j256.ormlite.table.TableUtils;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import joserodpt.realskywars.api.RealSkywarsAPI;
+import joserodpt.realskywars.api.config.RSWConfig;
 import joserodpt.realskywars.api.config.RSWSQLConfig;
 import joserodpt.realskywars.api.database.PlayerBoughtItemsRow;
 import joserodpt.realskywars.api.database.PlayerDataRow;
@@ -52,7 +55,6 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -147,6 +149,7 @@ public class DatabaseManager extends DatabaseManagerAPI {
 
             TableUtils.createTableIfNotExists(this.connectionSource, PlayerGameHistoryRow.class);
             this.playerGameHistoryDao = DaoManager.createDao(this.connectionSource, PlayerGameHistoryRow.class);
+            createColumnIfNotExists(GAME_HISTORY_TABLE, "ended_at", "BIGINT DEFAULT 0"); //an orderable end time (v1.4)
 
             TableUtils.createTableIfNotExists(this.connectionSource, PlayerBoughtItemsRow.class);
             this.playerBoughtItemsDao = DaoManager.createDao(this.connectionSource, PlayerBoughtItemsRow.class);
@@ -252,14 +255,19 @@ public class DatabaseManager extends DatabaseManagerAPI {
     }
 
     public void createColumnIfNotExists(String columnName, String columnType) {
+        createColumnIfNotExists(PLAYER_DATA_TABLE, columnName, columnType);
+    }
+
+    private void createColumnIfNotExists(String table, String columnName, String columnType) {
         try {
-            if (!doesColumnExist(PLAYER_DATA_TABLE, columnName)) {
-                rsa.getLogger().warning("Upgrading SQL table to add " + columnName + " to " + PLAYER_DATA_TABLE + "...");
-                playerDataDao.executeRaw("ALTER TABLE " + PLAYER_DATA_TABLE + " ADD COLUMN " + columnName + " " + columnType);
+            if (!doesColumnExist(table, columnName)) {
+                rsa.getLogger().warning("Upgrading SQL table to add " + columnName + " to " + table + "...");
+                //SQL Server has no COLUMN keyword in ADD
+                execute("ALTER TABLE " + table + (this.sqlServer ? " ADD " : " ADD COLUMN ") + columnName + " " + columnType);
                 rsa.getLogger().warning("Upgrade complete!");
             }
         } catch (SQLException e) {
-            rsa.getLogger().severe("Couldn't add column " + columnName + ": " + e.getMessage());
+            rsa.getLogger().severe("Couldn't add column " + columnName + " to " + table + ": " + e.getMessage());
         }
     }
 
@@ -396,10 +404,33 @@ public class DatabaseManager extends DatabaseManagerAPI {
     @Override
     public PlayerGameHistoryRow getLastWin() {
         try {
-            //the date column is a config-formatted string, so it cannot be ordered in SQL
-            return playerGameHistoryDao.queryForEq("win", true).stream()
-                    .max(Comparator.comparing(PlayerGameHistoryRow::getFormattedDateObject))
-                    .orElse(null);
+            //ordered and limited in SQL, by the end time every row has had since 1.4
+            PlayerGameHistoryRow latest = playerGameHistoryDao.queryBuilder()
+                    .orderBy("ended_at", false).limit(1L)
+                    .where().eq("win", true).and().gt("ended_at", 0L)
+                    .queryForFirst();
+            if (latest != null) {
+                return latest;
+            }
+
+            //only wins from before 1.4: their date is a config-formatted string, so it is parsed here;
+            //a date that doesn't parse (the format changed since) can't be placed, and is left out
+            SimpleDateFormat format = new SimpleDateFormat(RSWConfig.file().getString("Config.Time.Formatting"));
+            PlayerGameHistoryRow best = null;
+            Date bestDate = null;
+            for (PlayerGameHistoryRow row : playerGameHistoryDao.queryForEq("win", true)) {
+                Date date;
+                try {
+                    date = row.getDate() == null ? null : format.parse(row.getDate());
+                } catch (java.text.ParseException e) {
+                    date = null;
+                }
+                if (date != null && (bestDate == null || date.after(bestDate))) {
+                    best = row;
+                    bestDate = date;
+                }
+            }
+            return best;
         } catch (SQLException exception) {
             rsa.getLogger().severe("Error while getting the last win:" + exception.getMessage());
         }

@@ -36,6 +36,7 @@ public class HologramWinListener implements Listener {
             return;
         }
 
-        this.rs.getLobbyHologramManagerAPI().setLastWinner(e.getWinner().getDisplayName(), e.getMap().getDisplayName());
+        //the player's name and the map's display name, as the restart seed reads them back from the history
+        this.rs.getLobbyHologramManagerAPI().setLastWinner(e.getWinner().getName(), e.getMap().getDisplayName());
     }
 }

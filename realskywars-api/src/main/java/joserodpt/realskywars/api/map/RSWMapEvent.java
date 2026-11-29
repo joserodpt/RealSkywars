@@ -33,7 +33,9 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.TNTPrimed;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -90,13 +92,19 @@ public class RSWMapEvent {
                 this.room.getPlayers().forEach(player -> player.spawnAbovePlayer(TNTPrimed.class));
                 break;
             case LUCKYBLOCK_SPAWN:
-                executeLuckyBlockSpawn();
-                break;
             case LUCKYBLOCK_RAIN:
-                executeLuckyBlockRain();
-                break;
             case LUCKYBLOCK_TREASURE:
-                executeLuckyBlockTreasure();
+                //lucky blocks that give nothing when broken are just blocks: nothing to announce
+                if (!RSWConfig.file().getBoolean("Config.LuckyBlock.Enabled", false)) {
+                    break;
+                }
+                if (this.eventType == EventType.LUCKYBLOCK_SPAWN) {
+                    executeLuckyBlockSpawn();
+                } else if (this.eventType == EventType.LUCKYBLOCK_RAIN) {
+                    executeLuckyBlockRain();
+                } else {
+                    executeLuckyBlockTreasure();
+                }
                 break;
             case BORDERSHRINK:
                 this.room.getBossBar().setDeathMatch();
@@ -127,15 +135,30 @@ public class RSWMapEvent {
         this.time = seconds;
     }
 
-    /** The first configured lucky block, as a material. */
-    private Material luckyBlockMaterial() {
-        for (String configured : RSWConfig.file().getStringList("Config.LuckyBlock.Blocks")) {
-            Material parsed = Material.matchMaterial(configured.trim().toUpperCase());
+    /**
+     * Places one of the configured lucky blocks here: a vanilla block, or an ItemsAdder one. Only
+     * blocks the lucky block listener counts, so every one placed gives its rewards.
+     *
+     * @return false when none of them can be placed
+     */
+    private boolean placeLuckyBlock(Location target) {
+        List<String> configured = new ArrayList<>(RSWConfig.file().getStringList("Config.LuckyBlock.Blocks"));
+        Collections.shuffle(configured);
+        for (String raw : configured) {
+            String id = raw.trim();
+            if (ItemsAdder.isId(id)) {
+                if (ItemsAdder.placeBlock(id, target)) {
+                    return true;
+                }
+                continue;
+            }
+            Material parsed = Material.matchMaterial(id.toUpperCase());
             if (parsed != null && parsed.isBlock()) {
-                return parsed;
+                target.getBlock().setType(parsed);
+                return true;
             }
         }
-        return Material.SPONGE;
+        return false;
     }
 
     private void announce(TranslatableList title, Sound sound) {
@@ -152,7 +175,6 @@ public class RSWMapEvent {
     private void executeLuckyBlockSpawn() {
         announce(TranslatableList.LUCKYBLOCK_SPAWN_EVENT_TITLE, Sound.BLOCK_NOTE_BLOCK_PLING);
 
-        Material lucky = luckyBlockMaterial();
         int amount = RSWConfig.file().getInt("Config.LuckyBlock.Events.Spawn-Amount", 5);
         ThreadLocalRandom random = ThreadLocalRandom.current();
 
@@ -161,12 +183,20 @@ public class RSWMapEvent {
                 continue;
             }
 
-            for (int i = 0; i < amount; i++) {
-                Location target = p.getPlayer().getLocation().clone().add(random.nextInt(-8, 9), 0, random.nextInt(-8, 9));
-                target.setY(this.room.getRSWWorld().getWorld().getHighestBlockYAt(target) + 1);
+            Location at = p.getPlayer().getLocation();
+            int placed = 0;
+            //spots over the void are skipped, so try more of them than there are blocks to place
+            for (int tries = 0; placed < amount && tries < amount * 4; tries++) {
+                Location target = at.clone().add(random.nextInt(-8, 9), 0, random.nextInt(-8, 9));
+                int ground = this.room.getRSWWorld().getWorld().getHighestBlockYAt(target);
+                //only on ground near the player's height: over the void, the highest block is the world's floor
+                if (Math.abs(ground - at.getBlockY()) > 6) {
+                    continue;
+                }
+                target.setY(ground + 1);
 
-                if (target.getBlock().getType().isAir()) {
-                    target.getBlock().setType(lucky);
+                if (target.getBlock().getType().isAir() && placeLuckyBlock(target)) {
+                    placed++;
                 }
             }
         }
@@ -176,7 +206,6 @@ public class RSWMapEvent {
     private void executeLuckyBlockRain() {
         announce(TranslatableList.LUCKYBLOCK_RAIN_EVENT_TITLE, Sound.ENTITY_ENDER_DRAGON_FLAP);
 
-        Material lucky = luckyBlockMaterial();
         int amount = RSWConfig.file().getInt("Config.LuckyBlock.Events.Rain-Amount", 15);
         ThreadLocalRandom random = ThreadLocalRandom.current();
 
@@ -190,8 +219,7 @@ public class RSWMapEvent {
                         .add(random.nextInt(-6, 7), random.nextInt(8, 20), random.nextInt(-6, 7));
 
                 Block below = target.clone().subtract(0, 1, 0).getBlock();
-                if (target.getBlock().getType().isAir() && !below.getType().isAir()) {
-                    target.getBlock().setType(lucky);
+                if (target.getBlock().getType().isAir() && !below.getType().isAir() && placeLuckyBlock(target)) {
                     this.room.getRSWWorld().getWorld().spawnParticle(Particle.CLOUD, target.clone().add(.5, .5, .5), 5, .2, .2, .2, .01);
                 }
             }
@@ -211,7 +239,8 @@ public class RSWMapEvent {
         data.put(ItemStackSpringer.ItemCategories.NAME.name(), RSWConfig.file().getString("Config.LuckyBlock.Item-Name", "&e&lLucky Block"));
 
         ItemStack item = ItemStackSpringer.getItemDeSerialized(data);
-        if (item == null) {
+        //a barrier is the placeholder of an item that can't be loaded (ItemsAdder missing or still loading)
+        if (item == null || (item.getType() == Material.BARRIER && !"BARRIER".equalsIgnoreCase(id))) {
             return;
         }
 
