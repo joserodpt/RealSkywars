@@ -11,7 +11,7 @@ package joserodpt.realskywars.plugin.listeners;
  *                                  |___/
  *
  * Licensed under the MIT License
- * @author José Rodrigues © 2019-2025
+ * @author José Rodrigues © 2019-2026
  * @link https://github.com/joserodpt/RealSkywars
  */
 
@@ -28,6 +28,7 @@ import joserodpt.realskywars.api.map.modes.teams.TeamsMode;
 import joserodpt.realskywars.api.player.RSWPlayer;
 import joserodpt.realskywars.api.player.RSWPlayerItems;
 import joserodpt.realskywars.api.shop.RSWBuyableItem;
+import joserodpt.realskywars.api.utils.PlayerHeads;
 import joserodpt.realskywars.api.utils.bedrock.BedrockForms;
 import joserodpt.realskywars.plugin.gui.GUIManager;
 import joserodpt.realskywars.plugin.gui.bedrock.BedrockMenus;
@@ -791,6 +792,9 @@ public class PlayerListener implements Listener {
         }
 
         rs.getPlayerManagerAPI().loadPlayer(e.getPlayer());
+
+        //warm the skin cache so the profile item shows the real head
+        PlayerHeads.cachePlayerTexture(e.getPlayer());
     }
 
     @EventHandler
@@ -804,6 +808,9 @@ public class PlayerListener implements Listener {
         rs.getPlayerManagerAPI().getFastJoin().remove(e.getPlayer().getUniqueId());
         //after leave(), whose final save is queued first
         rs.getDatabaseManagerAPI().unloadPlayer(e.getPlayer().getUniqueId());
+
+        //re-fetched on the next join, so a skin change is picked up
+        PlayerHeads.forgetPlayerTexture(e.getPlayer().getUniqueId());
     }
 
     @EventHandler

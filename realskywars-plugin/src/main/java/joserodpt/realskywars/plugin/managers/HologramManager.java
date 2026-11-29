@@ -11,7 +11,7 @@ package joserodpt.realskywars.plugin.managers;
  *                                  |___/
  *
  * Licensed under the MIT License
- * @author José Rodrigues © 2019-2025
+ * @author José Rodrigues © 2019-2026
  * @link https://github.com/joserodpt/RealSkywars
  */
 
@@ -47,5 +47,10 @@ public class HologramManager extends HologramManagerAPI {
     @Override
     public RSWHologram getHologramInstance() {
         return this.selected.getHologramInstance();
+    }
+
+    @Override
+    public RSWHologram.HType getSelectedType() {
+        return this.selected;
     }
 }

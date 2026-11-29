@@ -11,7 +11,7 @@ package joserodpt.realskywars.plugin;
  *                                  |___/
  *
  * Licensed under the MIT License
- * @author José Rodrigues © 2019-2025
+ * @author José Rodrigues © 2019-2026
  * @link https://github.com/joserodpt/RealSkywars
  */
 
@@ -21,12 +21,16 @@ import dev.triumphteam.cmd.core.suggestion.SuggestionKey;
 import joserodpt.realpermissions.api.RealPermissionsAPI;
 import joserodpt.realpermissions.api.pluginhook.ExternalPlugin;
 import joserodpt.realpermissions.api.pluginhook.ExternalPluginPermission;
+import joserodpt.realscoreboard.api.RealScoreboardAPI;
 import joserodpt.realskywars.api.Debugger;
 import joserodpt.realskywars.api.RealSkywarsAPI;
+import joserodpt.realskywars.api.managers.holograms.HologramType;
+import joserodpt.realskywars.api.managers.holograms.RSWLobbyHologram;
 import joserodpt.realskywars.api.chests.RSWChest;
 import joserodpt.realskywars.api.chests.TierViewer;
 import joserodpt.realskywars.api.config.RSWAchievementsConfig;
 import joserodpt.realskywars.api.config.RSWConfig;
+import joserodpt.realskywars.api.config.RSWHologramConfig;
 import joserodpt.realskywars.api.config.RSWKitsConfig;
 import joserodpt.realskywars.api.config.RSWLanguagesOldConfig;
 import joserodpt.realskywars.api.config.RSWMapsConfig;
@@ -44,6 +48,8 @@ import joserodpt.realskywars.api.nms.NMS114R1tov116R3;
 import joserodpt.realskywars.api.nms.NMS117R1;
 import joserodpt.realskywars.api.nms.NMS118R2andUP;
 import joserodpt.realskywars.api.player.RSWPlayer;
+import joserodpt.realskywars.api.player.RSWPlayerScoreboard;
+import joserodpt.realskywars.api.utils.Format;
 import joserodpt.realskywars.api.utils.ServerVersionUtil;
 import joserodpt.realskywars.plugin.commands.BaseCommandWA;
 import joserodpt.realskywars.plugin.commands.PartyCMD;
@@ -63,14 +69,16 @@ import joserodpt.realskywars.plugin.gui.guis.PlayerItemsGUI;
 import joserodpt.realskywars.plugin.gui.guis.SettingsGUI;
 import joserodpt.realskywars.plugin.gui.guis.ShopGUI;
 import joserodpt.realskywars.plugin.gui.guis.VoteGUI;
+import joserodpt.realskywars.plugin.hooks.RealScoreboardRenderer;
 import joserodpt.realskywars.plugin.listeners.EventListener;
+import joserodpt.realskywars.plugin.listeners.HologramWinListener;
+import joserodpt.realskywars.plugin.listeners.LuckyBlockListener;
 import joserodpt.realskywars.plugin.listeners.PlayerListener;
 import joserodpt.realskywars.plugin.listeners.ProtectionListener;
 import joserodpt.realskywars.plugin.managers.DatabaseManager;
 import joserodpt.realutils.RealUtils;
 import joserodpt.realutils.dialog.Dialogs;
 import joserodpt.realutils.input.PlayerInput;
-import joserodpt.realutils.text.ForestColorAPI;
 import joserodpt.realutils.text.Text;
 import joserodpt.realutils.update.UpdateChecker;
 import net.milkbowl.vault.economy.Economy;
@@ -112,7 +120,7 @@ public class RealSkywarsPlugin extends JavaPlugin {
         pl = this;
         //the GUIs' listeners, and hex colours everywhere RealUtils shows text
         RealUtils.setup(this);
-        Text.colorizer(ForestColorAPI::colorize);
+        Text.colorizer(Format::colorize);
         realSkywars = new RealSkywars(this);
         RealSkywarsAPI.setInstance(realSkywars);
         //setup metrics
@@ -148,6 +156,7 @@ public class RealSkywarsPlugin extends JavaPlugin {
         RSWSQLConfig.setup(this);
         RSWShopsConfig.setup(this);
         RSWKitsConfig.setup(this);
+        RSWHologramConfig.setup(this);
 
         //chests
         BasicChestConfig.setup(this);
@@ -168,6 +177,8 @@ public class RealSkywarsPlugin extends JavaPlugin {
         pm.registerEvents(new PlayerListener(realSkywars), this);
         pm.registerEvents(new EventListener(realSkywars), this);
         pm.registerEvents(new ProtectionListener(realSkywars), this);
+        pm.registerEvents(new LuckyBlockListener(realSkywars), this);
+        pm.registerEvents(new HologramWinListener(realSkywars), this);
         pm.registerEvents(PlayerInput.getListener(), this);
         //the settings, typed input and map editing are asked for in dialogs on servers that have them
         Dialogs.setup(this, () -> RSWConfig.file().getBoolean("Config.Use-Dialogs", true));
@@ -197,6 +208,9 @@ public class RealSkywarsPlugin extends JavaPlugin {
 
         realSkywars.getMapManagerAPI().loadMaps();
         getLogger().info("Loaded " + realSkywars.getMapManagerAPI().getMaps(MapManagerAPI.MapGamemodes.ALL).size() + " maps.");
+        //hook into realscoreboard, before any player scoreboard is created
+        setupRealScoreboard();
+
         realSkywars.getPlayerManagerAPI().loadPlayers();
 
         if (RSWConfig.file().getBoolean("Config.Bungeecord.Enabled")) {
@@ -210,6 +224,10 @@ public class RealSkywarsPlugin extends JavaPlugin {
         //load leaderboard
         realSkywars.getLeaderboardManagerAPI().refreshLeaderboards();
 
+        //load lobby holograms
+        realSkywars.getLobbyHologramManagerAPI().loadHolograms();
+        getLogger().info("Loaded " + realSkywars.getLobbyHologramManagerAPI().getHolograms().size() + " lobby holograms.");
+
         BukkitCommandManager<CommandSender> commandManager = BukkitCommandManager.create(this);
 
         //command suggestions
@@ -222,6 +240,14 @@ public class RealSkywarsPlugin extends JavaPlugin {
         commandManager.registerSuggestion(SuggestionKey.of("#worldtype"), (sender, context) -> Arrays.asList("default", "schematic"));
         commandManager.registerSuggestion(SuggestionKey.of("#kits"), (sender, context) -> realSkywars.getKitManagerAPI().getKits().stream()
                 .map(kit -> Text.strip(kit.getName()))
+                .collect(Collectors.toList()));
+
+        commandManager.registerSuggestion(SuggestionKey.of("#hologramactions"), (sender, context) -> Arrays.asList("create", "delete", "list"));
+        commandManager.registerSuggestion(SuggestionKey.of("#hologramtypes"), (sender, context) -> Arrays.stream(HologramType.values())
+                .map(Enum::name)
+                .collect(Collectors.toList()));
+        commandManager.registerSuggestion(SuggestionKey.of("#holograms"), (sender, context) -> realSkywars.getLobbyHologramManagerAPI().getHolograms().stream()
+                .map(RSWLobbyHologram::getId)
                 .collect(Collectors.toList()));
 
         commandManager.registerArgument(RSWChest.Tier.class, (sender, argument) -> {
@@ -345,6 +371,30 @@ public class RealSkywarsPlugin extends JavaPlugin {
         getLogger().info("<------------- RealSkywars vPT ------------->".replace("PT", this.getDescription().getVersion()));
     }
 
+    /**
+     * Hands our scoreboards over to RealScoreboard when it is installed, so the
+     * two plugins stop fighting over the sidebar. It then decides what each
+     * player sees, showing our board even to players who turned theirs off
+     * while they are in a match.
+     */
+    private void setupRealScoreboard() {
+        if (getServer().getPluginManager().getPlugin("RealScoreboard") == null) {
+            return;
+        }
+
+        try {
+            //this also fails on an older RealScoreboard, before we commit to it
+            RealScoreboardAPI.getInstance().getExternalScoreboardManagerAPI().registerHook(this);
+
+            RSWPlayerScoreboard.setRenderer(new RealScoreboardRenderer(this));
+            getLogger().info("Hooked into RealScoreboard!");
+        } catch (Throwable t) {
+            //keep drawing our own boards
+            RSWPlayerScoreboard.setRenderer(null);
+            getLogger().warning("RealScoreboard was found but could not be hooked into, is it up to date? " + t);
+        }
+    }
+
     private void printASCII() {
         logWithColor("&b   _____            _  _____ _ ");
         logWithColor("&b  |  __ \\          | |/ ____| |");
@@ -370,6 +420,8 @@ public class RealSkywarsPlugin extends JavaPlugin {
         //onEnable can bail out before the configs and managers exist, and an
         //NPE in here would hide whatever actually stopped the plugin loading
         if (realSkywars != null) {
+            realSkywars.getLobbyHologramManagerAPI().stopRefreshTask();
+            realSkywars.getLobbyHologramManagerAPI().clear();
             realSkywars.getMapManagerAPI().endMaps(true);
 
             //after endMaps, whose kicks queue the final saves, so those are written before the connection goes
@@ -380,6 +432,14 @@ public class RealSkywarsPlugin extends JavaPlugin {
 
         if (RSWConfig.file() != null && RSWConfig.file().getBoolean("Config.Bungeecord.Enabled")) {
             this.getServer().getMessenger().unregisterOutgoingPluginChannel(this, "BungeeCord");
+        }
+
+        if (RSWPlayerScoreboard.isRenderedExternally()) {
+            try {
+                RealScoreboardAPI.getInstance().getExternalScoreboardManagerAPI().clearAll(this);
+            } catch (Throwable ignored) {
+                //RealScoreboard may already be gone, and it drops our boards on its own anyway
+            }
         }
 
         HandlerList.unregisterAll(this);

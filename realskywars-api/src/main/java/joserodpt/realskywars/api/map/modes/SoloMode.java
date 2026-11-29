@@ -11,7 +11,7 @@ package joserodpt.realskywars.api.map.modes;
  *                                  |___/
  *
  * Licensed under the MIT License
- * @author José Rodrigues © 2019-2025
+ * @author José Rodrigues © 2019-2026
  * @link https://github.com/joserodpt/RealSkywars
  */
 
@@ -21,6 +21,7 @@ import joserodpt.realskywars.api.cages.RSWSoloCage;
 import joserodpt.realskywars.api.chests.RSWChest;
 import joserodpt.realskywars.api.config.RSWConfig;
 import joserodpt.realskywars.api.config.TranslatableLine;
+import joserodpt.realskywars.api.events.RSWPlayerWinEvent;
 import joserodpt.realskywars.api.config.TranslatableList;
 import joserodpt.realskywars.api.config.TranslatableList.TranslatableListPlaceholder;
 import joserodpt.realskywars.api.managers.world.RSWWorld;
@@ -32,6 +33,7 @@ import joserodpt.realskywars.api.player.tab.RSWPlayerTabInterface;
 import joserodpt.realskywars.api.utils.CountdownTimer;
 import joserodpt.realskywars.api.utils.FireworkUtils;
 import joserodpt.realskywars.api.utils.Format;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -231,6 +233,8 @@ public class SoloMode extends RSWMap {
 
         RSWPlayer p = getPlayers().get(0);
         p.setInvincible(true);
+
+        Bukkit.getPluginManager().callEvent(new RSWPlayerWinEvent(p, this));
 
         super.stopMatchTimers();
 

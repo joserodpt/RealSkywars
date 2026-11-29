@@ -11,7 +11,7 @@ package joserodpt.realskywars.plugin.managers;
  *                                  |___/
  *
  * Licensed under the MIT License
- * @author José Rodrigues © 2019-2025
+ * @author José Rodrigues © 2019-2026
  * @link https://github.com/joserodpt/RealSkywars
  */
 
@@ -52,6 +52,8 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -389,6 +391,19 @@ public class DatabaseManager extends DatabaseManagerAPI {
             rsa.getLogger().severe("Error while getting the player data:" + exception.getMessage());
             return Collections.emptyList();
         }
+    }
+
+    @Override
+    public PlayerGameHistoryRow getLastWin() {
+        try {
+            //the date column is a config-formatted string, so it cannot be ordered in SQL
+            return playerGameHistoryDao.queryForEq("win", true).stream()
+                    .max(Comparator.comparing(PlayerGameHistoryRow::getFormattedDateObject))
+                    .orElse(null);
+        } catch (SQLException exception) {
+            rsa.getLogger().severe("Error while getting the last win:" + exception.getMessage());
+        }
+        return null;
     }
 
     @Override

@@ -11,7 +11,7 @@ package joserodpt.realskywars.api.map.modes.teams;
  *                                  |___/
  *
  * Licensed under the MIT License
- * @author José Rodrigues © 2019-2025
+ * @author José Rodrigues © 2019-2026
  * @link https://github.com/joserodpt/RealSkywars
  */
 
@@ -20,6 +20,7 @@ import joserodpt.realskywars.api.cages.RSWCage;
 import joserodpt.realskywars.api.chests.RSWChest;
 import joserodpt.realskywars.api.config.RSWConfig;
 import joserodpt.realskywars.api.config.TranslatableLine;
+import joserodpt.realskywars.api.events.RSWPlayerWinEvent;
 import joserodpt.realskywars.api.config.TranslatableList;
 import joserodpt.realskywars.api.config.TranslatableList.TranslatableListPlaceholder;
 import joserodpt.realskywars.api.managers.world.RSWWorld;
@@ -379,6 +380,10 @@ public class TeamsMode extends RSWMap {
         if (winRSWTeam == null) {
             super.endWithoutWinner();
             return;
+        }
+
+        if (!winRSWTeam.getMembers().isEmpty()) {
+            Bukkit.getPluginManager().callEvent(new RSWPlayerWinEvent(winRSWTeam.getMembers().get(0), winRSWTeam.getMembers(), this));
         }
 
         this.setState(MapState.FINISHING);

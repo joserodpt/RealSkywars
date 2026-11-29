@@ -11,7 +11,7 @@ package joserodpt.realskywars.api.config;
  *                                  |___/
  *
  * Licensed under the MIT License
- * @author José Rodrigues © 2019-2025
+ * @author José Rodrigues © 2019-2026
  * @link https://github.com/joserodpt/RealSkywars
  */
 
@@ -49,6 +49,9 @@ public enum TranslatableList {
     STATS_ITEM_LORE(".Itens.Statistics.Lore"),
     REFILL_EVENT_TITLE(".Messages.Map.Events.Refill"),
     TNTRAIN_EVENT_TITLE(".Messages.Map.Events.TNTRain"),
+    LUCKYBLOCK_SPAWN_EVENT_TITLE(".Messages.Map.Events.LuckyBlock-Spawn"),
+    LUCKYBLOCK_RAIN_EVENT_TITLE(".Messages.Map.Events.LuckyBlock-Rain"),
+    LUCKYBLOCK_TREASURE_EVENT_TITLE(".Messages.Map.Events.LuckyBlock-Treasure"),
     STATISTIC_PLAYER_LIST(".Statistics.Player-List"),
     STATISTIC_GAMES_LIST(".Statistics.Games-List"),
     TAB_HEADER_MATCH(".Tab.In-Game.Header"),

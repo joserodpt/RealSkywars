@@ -72,6 +72,10 @@
                         </configuration>
                     </execution>
                 </executions>
+                <!-- Adventure (for MiniMessage) is shaded but deliberately not relocated: RealUtils' and
+                     UniDialog's Paper dialogs hand Paper its own Component type, which a relocation would
+                     rewrite. The plugin class loader asks the server first, so Paper's copy wins there and
+                     ours only loads on Spigot. -->
             </plugin>
         </plugins>
         <resources>
@@ -184,6 +188,13 @@
             <artifactId>realskywars-api</artifactId>
             <version>1.3.1</version>
             <scope>compile</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.github.joserodpt.api</groupId>
+            <artifactId>realscoreboard-api</artifactId>
+            <version>1.6</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/../libs/RealScoreboardAPI.jar</systemPath>
         </dependency>
         <dependency>
             <groupId>joserodpt.realpermissions</groupId>

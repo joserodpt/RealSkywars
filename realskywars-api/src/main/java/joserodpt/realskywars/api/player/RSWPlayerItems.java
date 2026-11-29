@@ -11,12 +11,14 @@ package joserodpt.realskywars.api.player;
  *                                  |___/
  *
  * Licensed under the MIT License
- * @author José Rodrigues © 2019-2025
+ * @author José Rodrigues © 2019-2026
  * @link https://github.com/joserodpt/RealSkywars
  */
 
 import joserodpt.realskywars.api.config.RSWConfig;
 import joserodpt.realskywars.api.config.TranslatableLine;
+import joserodpt.realskywars.api.utils.CustomItems;
+import joserodpt.realskywars.api.utils.PlayerHeads;
 import joserodpt.realutils.item.ItemStackSpringer;
 import joserodpt.realutils.item.Items;
 import org.bukkit.Material;
@@ -149,7 +151,7 @@ public enum RSWPlayerItems {
             itemData.put(ItemStackSpringer.ItemCategories.ITEM_FLAGS.name(), itemFlags);
         }
 
-        ItemStack configuredItem = ItemStackSpringer.getItemDeSerialized(itemData);
+        ItemStack configuredItem = CustomItems.deserialize(itemData);
         return configuredItem != null ? configuredItem : Items.createItem(defaultMaterial, defaultAmount, defaultName);
     }
 
@@ -158,7 +160,11 @@ public enum RSWPlayerItems {
             case ITEM_KITS:
                 return getConfiguredItem("Kit", Material.BOW, 1, TranslatableLine.ITEM_KIT_NAME.get(p));
             case ITEM_PROFILE:
-                return getConfiguredItem("Profile", Material.PLAYER_HEAD, 1, TranslatableLine.ITEM_PROFILE_NAME.get(p));
+                ItemStack profile = getConfiguredItem("Profile", Material.PLAYER_HEAD, 1, TranslatableLine.ITEM_PROFILE_NAME.get(p));
+                if (p.getPlayer() != null) {
+                    PlayerHeads.applyPlayerTexture(profile, p.getPlayer());
+                }
+                return profile;
             case ITEM_SETCAGE:
                 return getConfiguredItem("Cage", Material.BEACON, 1, TranslatableLine.ITEM_CAGESET_NAME.get(p));
             case ITEM_MAPS:

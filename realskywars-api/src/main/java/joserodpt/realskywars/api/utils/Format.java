@@ -11,13 +11,17 @@ package joserodpt.realskywars.api.utils;
  *                                  |___/
  *
  * Licensed under the MIT License
- * @author José Rodrigues © 2019-2025
+ * @author José Rodrigues © 2019-2026
  * @link https://github.com/joserodpt/RealSkywars
  */
 
 import joserodpt.realskywars.api.RealSkywarsAPI;
 import joserodpt.realskywars.api.config.RSWConfig;
+import joserodpt.realutils.text.ForestColorAPI;
 import joserodpt.realutils.text.Text;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
@@ -25,10 +29,27 @@ import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /** RealSkywars' own text helpers; colouring and sending are RealUtils' {@link Text}. */
 public class Format {
+
+    private static final char LEGACY_SECTION = '\u00A7';
+    //emits the "§x§R§R§G§G§B§B" hex format Spigot understands, instead of
+    //downsampling every hex colour to the nearest of the 16 legacy ones
+    private static final LegacyComponentSerializer LEGACY_HEX = LegacyComponentSerializer.builder()
+            .character(LEGACY_SECTION)
+            .hexColors()
+            .useUnusualXRepeatedCharacterHexFormat()
+            .build();
+    //matches <bold>, </bold>, <#facc15>, <gradient:#a:#b> but not ForestColorAPI's {#RRGGBB<}
+    private static final Pattern MINIMESSAGE_TAG = Pattern.compile("</?[a-zA-Z#][^<>\\s]*>");
+    private static final String[] LEGACY_COLORS = {
+            "#000000", "#0000AA", "#00AA00", "#00AAAA", "#AA0000", "#AA00AA",
+            "#FFAA00", "#AAAAAA", "#555555", "#5555FF", "#55FF55", "#55FFFF",
+            "#FF5555", "#FF55FF", "#FFFF55", "#FFFFFF"
+    };
 
     public static String anonName() {
         List<String> nicks = RSWConfig.file().getStringList("Config.Random-Nicknames");
@@ -42,6 +63,58 @@ public class Format {
         cal.add(Calendar.HOUR_OF_DAY, RSWConfig.file().getInt("Config.Time.Offset"));
         cal.getTime();
         return dateFormat.format(cal.getTime());
+    }
+
+    /**
+     * The colorizer RealSkywars gives RealUtils' {@link Text}: ForestColorAPI as before, plus
+     * MiniMessage tags ("&lt;gradient:...&gt;", "&lt;#facc15&gt;") while Config.MiniMessage.Enabled is on.
+     */
+    public static String colorize(String string) {
+        if (string == null) {
+            return "";
+        }
+
+        //ForestColorAPI stays the default so existing "&#RRGGBB" and "{#RRGGBB>}"
+        //configs keep working untouched; MiniMessage only handles its own tags
+        if (!MINIMESSAGE_TAG.matcher(string).find() || !miniMessageEnabled()) {
+            return ForestColorAPI.colorize(string);
+        }
+
+        try {
+            String normalized = legacyToMiniMessage(string.replace(LEGACY_SECTION, '&'));
+            Component component = MiniMessage.miniMessage().deserialize(normalized);
+            return LEGACY_HEX.serialize(component);
+        } catch (RuntimeException | LinkageError e) {
+            //a malformed tag in a config, or an older Adventure on the server, must not break whatever is being rendered
+            RealSkywarsAPI.getInstance().getLogger().warning("Could not parse MiniMessage in \"" + string + "\": " + e.getMessage());
+            return ForestColorAPI.colorize(string);
+        }
+    }
+
+    private static boolean miniMessageEnabled() {
+        //colorize() runs while the configs are still being set up
+        return RSWConfig.file() == null || RSWConfig.file().getBoolean("Config.MiniMessage.Enabled", true);
+    }
+
+    /**
+     * Translates the legacy codes MiniMessage does not understand, so one line
+     * can mix "&l" with "<gradient:...>".
+     */
+    private static String legacyToMiniMessage(String value) {
+        String result = value;
+
+        for (int i = 0; i < LEGACY_COLORS.length; i++) {
+            String code = Integer.toHexString(i);
+            result = result.replace("&" + code, "<" + LEGACY_COLORS[i] + ">");
+            result = result.replace("&" + code.toUpperCase(), "<" + LEGACY_COLORS[i] + ">");
+        }
+
+        return result.replace("&k", "<obfuscated>")
+                .replace("&l", "<bold>")
+                .replace("&m", "<strikethrough>")
+                .replace("&n", "<underlined>")
+                .replace("&o", "<italic>")
+                .replace("&r", "<reset>");
     }
 
     public static String formatSeconds(int n) {
