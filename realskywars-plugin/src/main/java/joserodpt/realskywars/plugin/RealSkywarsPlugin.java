@@ -243,6 +243,7 @@ public class RealSkywarsPlugin extends JavaPlugin {
                 .collect(Collectors.toList()));
 
         commandManager.registerSuggestion(SuggestionKey.of("#hologramactions"), (sender, context) -> Arrays.asList("create", "delete", "list"));
+        commandManager.registerSuggestion(SuggestionKey.of("#luckyblockactions"), (sender, context) -> Arrays.asList("add"));
         commandManager.registerSuggestion(SuggestionKey.of("#hologramtypes"), (sender, context) -> Arrays.stream(HologramType.values())
                 .map(Enum::name)
                 .collect(Collectors.toList()));

@@ -76,18 +76,60 @@ Config:
       Spawn-Amount: 5
       # Lucky blocks dropped per player by the LUCKYBLOCK_RAIN map event.
       Rain-Amount: 15
-    # "WEIGHT=n|KIND:payload". KIND is ITEM, COMMAND, EFFECT or EXPLOSION.
-    # A higher weight is picked more often. WEIGHT is optional and defaults to 1.
+    # Each reward has a Weight (picked more often the higher it is; 1 if left out) and any of:
+    #   Item:      an item, written the way kits and chests save theirs (MATERIAL, AMOUNT, NAME,
+    #              LORE, ENCHANTMENTS, ITEM_FLAGS, ...). MATERIAL can be "ITEMSADDER:namespace:id".
+    #              Hold an item and use /rsw luckyblock add [weight] to add it here.
+    #   Command:   run by the console; %player% is who broke the block.
+    #   Effect:    a potion effect, with Duration in ticks (20 = 1 second) and Amplifier (the level).
+    #   Explosion: its power. It breaks no blocks and starts no fires.
+    # A reward with several of these gives them all.
     Rewards:
-      - "WEIGHT=12|ITEM:MATERIAL=DIAMOND;AMOUNT=2;NAME=&bLucky Diamonds"
-      - "WEIGHT=10|ITEM:MATERIAL=IRON_INGOT;AMOUNT=8;NAME=&7Lucky Iron"
-      - "WEIGHT=8|ITEM:MATERIAL=GOLDEN_APPLE;AMOUNT=1;NAME=&6Golden Apple"
-      - "WEIGHT=8|ITEM:MATERIAL=ENDER_PEARL;AMOUNT=2;NAME=&dEnder Pearls"
-      - "WEIGHT=7|ITEM:MATERIAL=OBSIDIAN;AMOUNT=8;NAME=&5Obsidian"
-      - "WEIGHT=5|EFFECT:SPEED;DURATION=240;AMPLIFIER=2"
-      - "WEIGHT=4|EFFECT:REGENERATION;DURATION=120;AMPLIFIER=1"
-      - "WEIGHT=3|COMMAND:give %player% firework_rocket 16"
-      - "WEIGHT=2|EXPLOSION:2.0"
+      - Weight: 12
+        Item:
+          MATERIAL: DIAMOND
+          AMOUNT: 2
+          NAME: "&bLucky Diamonds"
+      - Weight: 10
+        Item:
+          MATERIAL: IRON_INGOT
+          AMOUNT: 8
+          NAME: "&7Lucky Iron"
+      - Weight: 8
+        Item:
+          MATERIAL: GOLDEN_APPLE
+          AMOUNT: 1
+          NAME: "&6Golden Apple"
+      - Weight: 8
+        Item:
+          MATERIAL: ENDER_PEARL
+          AMOUNT: 2
+          NAME: "&dEnder Pearls"
+      - Weight: 7
+        Item:
+          MATERIAL: OBSIDIAN
+          AMOUNT: 8
+          NAME: "&5Obsidian"
+      - Weight: 3
+        Item:
+          MATERIAL: IRON_SWORD
+          AMOUNT: 1
+          NAME: "&e&lLucky Sword"
+          LORE:
+            - "&7Straight out of a lucky block."
+          ENCHANTMENTS: "sharpness:2;unbreaking:1"
+      - Weight: 5
+        Effect: SPEED
+        Duration: 240
+        Amplifier: 2
+      - Weight: 4
+        Effect: REGENERATION
+        Duration: 120
+        Amplifier: 1
+      - Weight: 3
+        Command: "give %player% firework_rocket 16"
+      - Weight: 2
+        Explosion: 2.0
   Invincibility-Seconds: 3
   Auto-Teleport-To-Lobby: true
   Scoreboard-In-Lobby: true

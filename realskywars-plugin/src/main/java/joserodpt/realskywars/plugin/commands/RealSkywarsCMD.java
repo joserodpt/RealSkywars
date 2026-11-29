@@ -38,6 +38,7 @@ import joserodpt.realskywars.api.managers.world.RSWWorld;
 import joserodpt.realskywars.api.map.RSWMap;
 import joserodpt.realskywars.api.player.RSWPlayer;
 import joserodpt.realskywars.api.shop.RSWBuyableItem;
+import joserodpt.realskywars.api.utils.Format;
 import joserodpt.realskywars.api.utils.WorldEditUtils;
 import joserodpt.realskywars.plugin.gui.GUIManager;
 import joserodpt.realskywars.plugin.gui.guis.KitSettingsGUI;
@@ -47,6 +48,7 @@ import joserodpt.realskywars.plugin.gui.guis.PlayerGUI;
 import joserodpt.realskywars.plugin.gui.guis.PlayerItemsGUI;
 import joserodpt.realskywars.plugin.gui.guis.SettingsGUI;
 import joserodpt.realskywars.plugin.gui.guis.ShopGUI;
+import joserodpt.realskywars.plugin.listeners.LuckyBlockListener;
 import joserodpt.realutils.dialog.Dialogs;
 import joserodpt.realutils.item.ItemStackSpringer;
 import joserodpt.realutils.BuildInfo;
@@ -436,6 +438,33 @@ public class RealSkywarsCMD extends BaseCommandWA {
             default:
                 Text.send(commandSender, prefix + "&cUnknown action &f" + action + "&c. Use create or delete, or /rsw holograms to list them.");
         }
+    }
+
+    @SubCommand(value = "luckyblock", alias = {"lb"})
+    @Permission("rsw.admin")
+    @WrongUsage("&c/rsw luckyblock add [weight] - saves the item in your hand as a lucky block reward")
+    @SuppressWarnings("unused")
+    public void luckyblock(final CommandSender commandSender, @Suggestion("#luckyblockactions") String action, @Optional Double weight) {
+        String prefix = rs.getLanguageManagerAPI().getPrefix();
+        if (!(commandSender instanceof Player)) {
+            commandSender.sendMessage(onlyPlayer);
+            return;
+        }
+        if (!action.equalsIgnoreCase("add")) {
+            Text.send(commandSender, prefix + "&cUnknown action &f" + action + "&c. Use /rsw luckyblock add [weight].");
+            return;
+        }
+
+        ItemStack hand = ((Player) commandSender).getInventory().getItemInMainHand();
+        if (hand.getType().isAir()) {
+            Text.send(commandSender, prefix + "&cHold the item to add as a reward.");
+            return;
+        }
+
+        double w = weight == null || weight < 0 ? 1 : weight;
+        LuckyBlockListener.addItemReward(hand, w);
+        Text.send(commandSender, prefix + "&aAdded &f" + hand.getAmount() + "x " + Text.beautifyMaterialName(hand.getType())
+                + " &aas a lucky block reward with weight &f" + Format.formatDouble(w) + "&a.");
     }
 
     @SubCommand(value = "holograms", alias = {"hololist"})

@@ -23,7 +23,6 @@ import joserodpt.realutils.item.ItemStackSpringer;
 import joserodpt.realutils.text.Text;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
@@ -38,8 +37,8 @@ import org.bukkit.potion.PotionEffectType;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -50,11 +49,13 @@ import java.util.concurrent.ThreadLocalRandom;
  * LuckyBlock plugin: the trigger blocks can be vanilla materials, ItemsAdder
  * blocks ("ITEMSADDER:namespace:id"), or a mix of both.
  * <p>
- * Rewards are configured as "WEIGHT=n|KIND:payload", where KIND is one of
- * ITEM, COMMAND, EFFECT or EXPLOSION.
+ * Each reward is a section with a Weight and any of Item (serialized by
+ * {@link ItemStackSpringer}, as kits and chests are), Command, Effect and
+ * Explosion; a reward with several of them gives them all.
  */
 public class LuckyBlockListener implements Listener {
 
+    public static final String REWARDS_ROUTE = "Config.LuckyBlock.Rewards";
     private static final String ITEMSADDER_PREFIX = "ITEMSADDER:";
 
     private final RealSkywarsAPI rs;
@@ -77,8 +78,8 @@ public class LuckyBlockListener implements Listener {
         }
 
         List<Reward> rewards = new ArrayList<>();
-        for (String raw : RSWConfig.file().getStringList("Config.LuckyBlock.Rewards")) {
-            rewards.add(Reward.parse(raw));
+        for (Map<?, ?> entry : RSWConfig.file().getMapList(REWARDS_ROUTE)) {
+            rewards.add(new Reward(entry));
         }
         if (rewards.isEmpty()) {
             return;
@@ -99,7 +100,7 @@ public class LuckyBlockListener implements Listener {
                 break;
             }
             given.add(index);
-            applyReward(player, rewards.get(index).value);
+            applyReward(player, rewards.get(index).entry);
         }
 
         String broadcast = RSWConfig.file().getString("Config.LuckyBlock.Broadcast", "");
@@ -181,55 +182,45 @@ public class LuckyBlockListener implements Listener {
         return false;
     }
 
-    private void applyReward(Player player, String reward) {
-        if (reward.regionMatches(true, 0, "COMMAND:", 0, 8)) {
-            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), reward.substring(8).replace("%player%", player.getName()));
-            return;
-        }
+    @SuppressWarnings("unchecked")
+    private void applyReward(Player player, Map<?, ?> reward) {
+        boolean known = false;
 
-        if (reward.regionMatches(true, 0, "EFFECT:", 0, 7)) {
-            String[] parts = reward.substring(7).split(";");
-            PotionEffectType type = PotionEffectType.getByName(parts[0].trim().toUpperCase());
-            if (type == null) {
-                this.rs.getLogger().warning(parts[0] + " isn't a valid PotionEffectType [LUCKYBLOCK]");
-                return;
-            }
-            int duration = intValue(parts, "DURATION", 100);
-            int amplifier = Math.max(0, intValue(parts, "AMPLIFIER", 1) - 1);
-            player.addPotionEffect(new PotionEffect(type, duration, amplifier));
-            return;
-        }
-
-        if (reward.regionMatches(true, 0, "EXPLOSION:", 0, 10)) {
-            player.getWorld().createExplosion(player.getLocation(), (float) doubleValue(reward.substring(10), 2.0), false, false);
-            return;
-        }
-
-        if (reward.regionMatches(true, 0, "ITEM:", 0, 5)) {
-            Map<String, Object> data = new HashMap<>();
-            for (String pair : reward.substring(5).split(";")) {
-                String[] split = pair.split("=", 2);
-                if (split.length == 2) {
-                    data.put(split[0].trim().toUpperCase(), split[1]);
-                }
-            }
-
-            data.putIfAbsent(ItemStackSpringer.ItemCategories.AMOUNT.name(), "1");
-            try {
-                data.put(ItemStackSpringer.ItemCategories.AMOUNT.name(),
-                        Integer.parseInt(String.valueOf(data.get(ItemStackSpringer.ItemCategories.AMOUNT.name())).trim()));
-            } catch (NumberFormatException ignored) {
-                data.put(ItemStackSpringer.ItemCategories.AMOUNT.name(), 1);
-            }
-
-            ItemStack item = CustomItems.deserialize(data);
+        if (reward.get("Item") instanceof Map) {
+            known = true;
+            ItemStack item = CustomItems.deserialize((Map<String, Object>) reward.get("Item"));
             if (item != null) {
-                player.getInventory().addItem(item);
+                //a full inventory still gets the reward, at the player's feet
+                player.getInventory().addItem(item).values()
+                        .forEach(left -> player.getWorld().dropItemNaturally(player.getLocation(), left));
             }
-            return;
         }
 
-        this.rs.getLogger().warning("Unknown LuckyBlock reward: " + reward);
+        if (reward.get("Command") != null) {
+            known = true;
+            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), String.valueOf(reward.get("Command")).replace("%player%", player.getName()));
+        }
+
+        if (reward.get("Effect") != null) {
+            known = true;
+            PotionEffectType type = PotionEffectType.getByName(String.valueOf(reward.get("Effect")).trim().toUpperCase());
+            if (type == null) {
+                this.rs.getLogger().warning(reward.get("Effect") + " isn't a valid PotionEffectType [LUCKYBLOCK]");
+            } else {
+                int duration = number(reward.get("Duration"), 100).intValue();
+                int amplifier = Math.max(0, number(reward.get("Amplifier"), 1).intValue() - 1);
+                player.addPotionEffect(new PotionEffect(type, duration, amplifier));
+            }
+        }
+
+        if (reward.get("Explosion") != null) {
+            known = true;
+            player.getWorld().createExplosion(player.getLocation(), number(reward.get("Explosion"), 2.0).floatValue(), false, false);
+        }
+
+        if (!known) {
+            this.rs.getLogger().warning("LuckyBlock reward with nothing to give (it needs an Item, Command, Effect or Explosion): " + reward);
+        }
     }
 
     private void playFeedback(Location location) {
@@ -242,48 +233,37 @@ public class LuckyBlockListener implements Listener {
         location.getWorld().spawnParticle(Particle.TOTEM, location.clone().add(.5, .5, .5), 18, .35, .35, .35, .1);
     }
 
-    private int intValue(String[] parts, String key, int fallback) {
-        for (String part : parts) {
-            String[] split = part.split("=", 2);
-            if (split.length == 2 && key.equalsIgnoreCase(split[0].trim())) {
-                try {
-                    return Integer.parseInt(split[1].trim());
-                } catch (NumberFormatException ignored) {
-                    return fallback;
-                }
-            }
+    private static Number number(Object value, Number fallback) {
+        if (value instanceof Number) {
+            return (Number) value;
         }
-        return fallback;
-    }
-
-    private double doubleValue(String value, double fallback) {
         try {
-            return Double.parseDouble(value.trim());
+            return value == null ? fallback : Double.parseDouble(value.toString().trim());
         } catch (NumberFormatException ignored) {
             return fallback;
         }
     }
 
+    /** Saves this item as a new reward, serialized the way kits and chests are. */
+    public static void addItemReward(ItemStack item, double weight) {
+        List<Object> rewards = new ArrayList<>(RSWConfig.file().getMapList(REWARDS_ROUTE));
+        Map<String, Object> reward = new LinkedHashMap<>();
+        reward.put("Weight", weight == Math.rint(weight) ? (Object) (long) weight : weight);
+        reward.put("Item", ItemStackSpringer.getItemSerialized(item));
+        rewards.add(reward);
+        RSWConfig.file().set(REWARDS_ROUTE, rewards);
+        RSWConfig.save();
+    }
+
     /** One entry of the configured reward table. */
     private static final class Reward {
         private final double weight;
-        private final String value;
+        private final Map<?, ?> entry;
 
-        private Reward(double weight, String value) {
-            this.weight = Math.max(0, weight);
-            this.value = value;
-        }
-
-        private static Reward parse(String raw) {
-            String[] split = raw.split("\\|", 2);
-            if (split.length == 2 && split[0].toUpperCase().startsWith("WEIGHT=")) {
-                try {
-                    return new Reward(Double.parseDouble(split[0].substring(7).trim()), split[1]);
-                } catch (NumberFormatException ignored) {
-                    //fall through to the default weight
-                }
-            }
-            return new Reward(1, raw);
+        private Reward(Map<?, ?> entry) {
+            //no Weight is a weight of 1
+            this.weight = Math.max(0, number(entry.get("Weight"), 1).doubleValue());
+            this.entry = entry;
         }
     }
 }
