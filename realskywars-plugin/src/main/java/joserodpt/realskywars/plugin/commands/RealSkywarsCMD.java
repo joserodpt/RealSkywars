@@ -48,7 +48,8 @@ import joserodpt.realskywars.plugin.gui.guis.PlayerGUI;
 import joserodpt.realskywars.plugin.gui.guis.PlayerItemsGUI;
 import joserodpt.realskywars.plugin.gui.guis.SettingsGUI;
 import joserodpt.realskywars.plugin.gui.guis.ShopGUI;
-import joserodpt.realskywars.plugin.listeners.LuckyBlockListener;
+import joserodpt.realskywars.plugin.gui.guis.LuckyBlockEditorGUI;
+import joserodpt.realskywars.plugin.listeners.LuckyBlockRewards;
 import joserodpt.realutils.dialog.Dialogs;
 import joserodpt.realutils.item.ItemStackSpringer;
 import joserodpt.realutils.BuildInfo;
@@ -440,18 +441,25 @@ public class RealSkywarsCMD extends BaseCommandWA {
         }
     }
 
-    @SubCommand(value = "luckyblock", alias = {"lb"})
+    @SubCommand(value = "luckyblock", alias = {"lb", "luckyblocks"})
     @Permission("rsw.admin")
-    @WrongUsage("&c/rsw luckyblock add [weight] - saves the item in your hand as a lucky block reward")
     @SuppressWarnings("unused")
-    public void luckyblock(final CommandSender commandSender, @Suggestion("#luckyblockactions") String action, @Optional Double weight) {
+    public void luckyblock(final CommandSender commandSender) {
+        if (commandSender instanceof Player) {
+            new LuckyBlockEditorGUI((Player) commandSender).open();
+        } else {
+            commandSender.sendMessage(onlyPlayer);
+        }
+    }
+
+    @SubCommand(value = "luckyblockadd", alias = {"lbadd"})
+    @Permission("rsw.admin")
+    @WrongUsage("&c/rsw lbadd [weight] - saves the item in your hand as a lucky block reward")
+    @SuppressWarnings("unused")
+    public void luckyblockadd(final CommandSender commandSender, @Optional Double weight) {
         String prefix = rs.getLanguageManagerAPI().getPrefix();
         if (!(commandSender instanceof Player)) {
             commandSender.sendMessage(onlyPlayer);
-            return;
-        }
-        if (!action.equalsIgnoreCase("add")) {
-            Text.send(commandSender, prefix + "&cUnknown action &f" + action + "&c. Use /rsw luckyblock add [weight].");
             return;
         }
 
@@ -462,7 +470,7 @@ public class RealSkywarsCMD extends BaseCommandWA {
         }
 
         double w = weight == null || weight < 0 ? 1 : weight;
-        LuckyBlockListener.addItemReward(hand, w);
+        LuckyBlockRewards.addItem(hand, w);
         Text.send(commandSender, prefix + "&aAdded &f" + hand.getAmount() + "x " + Text.beautifyMaterialName(hand.getType())
                 + " &aas a lucky block reward with weight &f" + Format.formatDouble(w) + "&a.");
     }

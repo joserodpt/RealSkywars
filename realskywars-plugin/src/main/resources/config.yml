@@ -79,7 +79,7 @@ Config:
     # Each reward has a Weight (picked more often the higher it is; 1 if left out) and any of:
     #   Item:      an item, written the way kits and chests save theirs (MATERIAL, AMOUNT, NAME,
     #              LORE, ENCHANTMENTS, ITEM_FLAGS, ...). MATERIAL can be "ITEMSADDER:namespace:id".
-    #              Hold an item and use /rsw luckyblock add [weight] to add it here.
+    #              Edit them in game with /rsw luckyblock, or hold an item and use /rsw lbadd [weight].
     #   Command:   run by the console; %player% is who broke the block.
     #   Effect:    a potion effect, with Duration in ticks (20 = 1 second) and Amplifier (the level).
     #   Explosion: its power. It breaks no blocks and starts no fires.
