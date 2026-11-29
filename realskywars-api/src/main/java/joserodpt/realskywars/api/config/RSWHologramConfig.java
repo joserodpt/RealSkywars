@@ -27,7 +27,7 @@ public class RSWHologramConfig {
 
     public static void setup(final JavaPlugin rm) {
         //Holograms holds the ones placed in game, never overwritten by an update
-        config = YamlConfig.of(rm, name).versioned("Version").ignoring("1", "Holograms").load();
+        config = RSWConfig.keepOnUpdate(rm, name, YamlConfig.of(rm, name).versioned("Version"), "Holograms").load();
     }
 
     public static YamlDocument file() {
