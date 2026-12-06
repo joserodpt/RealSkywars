@@ -173,6 +173,12 @@ public class ShopGUI {
         return perm == null || perm.isEmpty() || p.getPlayer().hasPermission(perm);
     }
 
+    //the RSWPlayer loaded for this UUID right now, or null if they're offline (a rejoin loads a new one)
+    private static RSWPlayer onlinePlayer(UUID uuid) {
+        Player player = Bukkit.getPlayer(uuid);
+        return player == null ? null : RealSkywarsAPI.getInstance().getPlayerManagerAPI().getPlayer(player);
+    }
+
     //used on reload so nobody keeps clicking a GUI built from the old config
     public static void closeAll() {
         for (final ShopGUI current : new ArrayList<>(inventories.values())) {
@@ -338,10 +344,27 @@ public class ShopGUI {
                                     if (a.isBought(p).getKey()) {
                                         p.sendMessage(TranslatableLine.SHOP_ALREADY_BOUGHT.with(NAME, a.getDisplayName()).get(p, true));
                                     } else {
-                                        TransactionManager cm = new TransactionManager(p, a.getPrice(), TransactionManager.Operations.REMOVE, false);
-                                        if (cm.removeCoins()) {
-                                            RealSkywarsAPI.getInstance().getDatabaseManagerAPI().saveNewBoughtItem(new PlayerBoughtItemsRow(p, a.getName(), current.cat.name()), true);
-                                            p.sendMessage(TranslatableLine.SHOP_BUY_MESSAGE.with(NAME, a.getDisplayName()).with(COINS, a.getPriceFormatted()).get(p, true));
+                                        if (RealSkywarsAPI.getInstance().getCurrencyAdapterAPI().getCoins(p) >= a.getPrice()) {
+                                            //charged only once the purchase is in the database, so a failed write costs nothing
+                                            RealSkywarsAPI.getInstance().getDatabaseManagerAPI().saveNewBoughtItem(new PlayerBoughtItemsRow(p, a.getName(), current.cat.name()), true, () -> {
+                                                RSWPlayer buyer = onlinePlayer(uuid);
+                                                if (buyer == null) {
+                                                    //left before the write landed: charging a player who isn't loaded would save a blank row over theirs
+                                                    return false;
+                                                }
+                                                if (!new TransactionManager(buyer, a.getPrice(), TransactionManager.Operations.REMOVE, false).removeCoins()) {
+                                                    //spent in the meantime (another purchase)
+                                                    buyer.sendMessage(TranslatableLine.INSUFICIENT_COINS.with(COINS, RealSkywarsAPI.getInstance().getCurrencyAdapterAPI().getCoinsFormatted(buyer)).get(buyer, true));
+                                                    return false;
+                                                }
+                                                buyer.sendMessage(TranslatableLine.SHOP_BUY_MESSAGE.with(NAME, a.getDisplayName()).with(COINS, a.getPriceFormatted()).get(buyer, true));
+                                                return true;
+                                            }, () -> {
+                                                RSWPlayer buyer = onlinePlayer(uuid);
+                                                if (buyer != null) {
+                                                    buyer.sendMessage(TranslatableLine.SHOP_BUY_FAILED.with(NAME, a.getDisplayName()).get(buyer, true));
+                                                }
+                                            });
                                         } else {
                                             p.sendMessage(TranslatableLine.INSUFICIENT_COINS.with(COINS, RealSkywarsAPI.getInstance().getCurrencyAdapterAPI().getCoinsFormatted(p)).get(p, true));
                                         }

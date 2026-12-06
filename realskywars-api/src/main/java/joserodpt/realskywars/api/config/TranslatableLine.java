@@ -224,6 +224,7 @@ public enum TranslatableLine {
     GAME_STATUS_SET(".Messages.Game-Status-Set"),
     ARENA_RESET(".Messages.Map.Reset"),
     SHOP_BUY_MESSAGE(".Messages.Shop.Buy"),
+    SHOP_BUY_FAILED(".Messages.Shop.Buy-Failed"),
     SHOP_ALREADY_BOUGHT(".Messages.Shop.Already-Bought"),
     SHOP_CLICK_2_BUY(".Messages.Shop.Click-To-Buy"),
     SHOP_CLICK_2_SELECT(".Messages.Shop.Click-To-Select"),
