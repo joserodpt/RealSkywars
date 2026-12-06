@@ -78,6 +78,7 @@ en_us:
       TeamMate-Damage-Cancel: "&fYou can't hurt your &9team-mate&f."
     Shop:
       Buy: "&fYou bought &b%name% &ffor &a%coins% &fcoins."
+      Buy-Failed: "&cCouldn't save your purchase of &b%name%&c. You weren't charged."
       Click-To-Buy: "&fClick here to buy for &a%coins% &fcoins."
       Already-Bought: "&fYou already bought &b%name%&f."
       No-Permission: "&fYou &cdon't have permission &fto buy this item."

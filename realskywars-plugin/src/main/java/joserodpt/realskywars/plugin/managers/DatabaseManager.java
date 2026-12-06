@@ -68,7 +68,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.logging.Level;
 import java.util.stream.Collectors;
 
 public class DatabaseManager extends DatabaseManagerAPI {
@@ -267,7 +269,7 @@ public class DatabaseManager extends DatabaseManagerAPI {
                 rsa.getLogger().warning("Upgrade complete!");
             }
         } catch (SQLException e) {
-            rsa.getLogger().severe("Couldn't add column " + columnName + " to " + table + ": " + e.getMessage());
+            rsa.getLogger().log(Level.SEVERE, "Couldn't add column " + columnName + " to " + table, e);
         }
     }
 
@@ -303,7 +305,7 @@ public class DatabaseManager extends DatabaseManagerAPI {
                 return null;
             }).get(10, TimeUnit.SECONDS);
         } catch (Exception e) {
-            rsa.getLogger().warning("Couldn't preload the data of " + name + ": " + e.getMessage());
+            rsa.getLogger().log(Level.WARNING, "Couldn't preload the data of " + name, e);
         }
     }
 
@@ -369,7 +371,8 @@ public class DatabaseManager extends DatabaseManagerAPI {
             try {
                 playerDataDao.createOrUpdate(snapshot);
             } catch (SQLException throwables) {
-                rsa.getLogger().severe("Error while saving the player data:" + throwables.getMessage());
+                //every save fails while the database is down, so one line each
+                rsa.getLogger().severe("Error while saving the player data: " + describe(throwables));
             }
         };
         submit(write, async);
@@ -383,7 +386,7 @@ public class DatabaseManager extends DatabaseManagerAPI {
             Collection<PlayerGameHistoryRow> res = await(() -> playerGameHistoryDao.queryForEq("player_uuid", p.getUniqueId())).stream().sorted((o1, o2) -> o2.getFormattedDateObject().compareTo(o1.getFormattedDateObject())).collect(Collectors.toList());
             return new Pair<>(res, new RSWGameHistoryStats(res));
         } catch (Exception exception) {
-            rsa.getLogger().severe("Error while getting the player data:" + exception.getMessage());
+            rsa.getLogger().log(Level.SEVERE, "Error while getting the game history", exception);
         }
         return new Pair<>(Collections.emptyList(), new RSWGameHistoryStats());
     }
@@ -396,7 +399,7 @@ public class DatabaseManager extends DatabaseManagerAPI {
         try {
             return await(() -> playerBoughtItemsDao.queryForEq("player_uuid", uuid));
         } catch (Exception exception) {
-            rsa.getLogger().severe("Error while getting the player data:" + exception.getMessage());
+            rsa.getLogger().log(Level.SEVERE, "Error while getting the bought items", exception);
             return Collections.emptyList();
         }
     }
@@ -432,7 +435,7 @@ public class DatabaseManager extends DatabaseManagerAPI {
             }
             return best;
         } catch (SQLException exception) {
-            rsa.getLogger().severe("Error while getting the last win:" + exception.getMessage());
+            rsa.getLogger().log(Level.SEVERE, "Error while getting the last win", exception);
         }
         return null;
     }
@@ -464,24 +467,64 @@ public class DatabaseManager extends DatabaseManagerAPI {
             try {
                 playerGameHistoryDao.createOrUpdate(playerGameHistoryRow);
             } catch (SQLException throwables) {
-                rsa.getLogger().severe("Error while saving the player data:" + throwables.getMessage());
+                rsa.getLogger().log(Level.SEVERE, "Error while saving a game history row", throwables);
             }
         }, async);
     }
 
     @Override
     public void saveNewBoughtItem(PlayerBoughtItemsRow playerBoughtItemsRow, boolean async) {
-        List<PlayerBoughtItemsRow> cached = this.boughtItemsCache.get(playerBoughtItemsRow.getPlayerUUID());
+        saveNewBoughtItem(playerBoughtItemsRow, async, null, null);
+    }
+
+    @Override
+    public void saveNewBoughtItem(PlayerBoughtItemsRow row, boolean async, BooleanSupplier onSaved, Runnable onFailure) {
+        //cached before the write lands, so a second click can't buy the same item twice in the meantime
+        List<PlayerBoughtItemsRow> cached = this.boughtItemsCache.get(row.getPlayerUUID());
         if (cached != null) {
-            cached.add(playerBoughtItemsRow);
+            cached.add(row);
         }
         submit(() -> {
             try {
-                playerBoughtItemsDao.createOrUpdate(playerBoughtItemsRow);
-            } catch (SQLException throwables) {
-                rsa.getLogger().severe("Error while saving the player data:" + throwables.getMessage());
+                playerBoughtItemsDao.createOrUpdate(row);
+            } catch (Exception e) {
+                //taken back out, or the item would look bought until the next restart and then vanish
+                uncache(row);
+                rsa.getLogger().log(Level.SEVERE, "Error while saving the bought item " + row.getItemID() + " of " + row.getPlayerName(), e);
+                if (onFailure != null) {
+                    onMainThread(onFailure);
+                }
+                return;
+            }
+
+            if (onSaved != null) {
+                onMainThread(() -> {
+                    if (!onSaved.getAsBoolean()) {
+                        //the purchase couldn't be completed (no coins left, the player left), so it is undone
+                        uncache(row);
+                        runAsync(() -> {
+                            try {
+                                playerBoughtItemsDao.delete(row);
+                            } catch (Exception e) {
+                                rsa.getLogger().log(Level.SEVERE, "Error while undoing the bought item " + row.getItemID() + " of " + row.getPlayerName(), e);
+                            }
+                        });
+                    }
+                });
             }
         }, async);
+    }
+
+    /**
+     * Drops a bought item from its player's cache. A rejoin may have reloaded the list from the
+     * database since, holding a copy of the row rather than the row itself, so the id counts too.
+     */
+    private void uncache(PlayerBoughtItemsRow row) {
+        List<PlayerBoughtItemsRow> cached = this.boughtItemsCache.get(row.getPlayerUUID());
+        if (cached != null) {
+            UUID id = row.getId();
+            cached.removeIf(r -> r == row || (id != null && id.equals(r.getId())));
+        }
     }
 
     @Override
@@ -491,7 +534,7 @@ public class DatabaseManager extends DatabaseManagerAPI {
                 playerDataDao.deleteById(playerUUID);
                 playerDataCache.remove(playerUUID);
             } catch (SQLException throwables) {
-                rsa.getLogger().severe("Error while deleting the player data:" + throwables.getMessage());
+                rsa.getLogger().log(Level.SEVERE, "Error while deleting the player data", throwables);
             }
         }, async);
     }
@@ -504,7 +547,7 @@ public class DatabaseManager extends DatabaseManagerAPI {
                 deleteBuilder.where().eq("player_uuid", playerUUID);
                 deleteBuilder.delete();
             } catch (SQLException throwables) {
-                rsa.getLogger().severe("Error while deleting the player data:" + throwables.getMessage());
+                rsa.getLogger().log(Level.SEVERE, "Error while deleting the game history", throwables);
             }
         }, async);
     }
@@ -518,7 +561,7 @@ public class DatabaseManager extends DatabaseManagerAPI {
                 deleteBuilder.delete();
                 boughtItemsCache.remove(playerUUID);
             } catch (SQLException throwables) {
-                rsa.getLogger().severe("Error while deleting the player data:" + throwables.getMessage());
+                rsa.getLogger().log(Level.SEVERE, "Error while deleting the bought items", throwables);
             }
         }, async);
     }
@@ -537,7 +580,8 @@ public class DatabaseManager extends DatabaseManagerAPI {
                 List<PlayerDataRow> rows = playerDataDao.query(qb.prepare());
                 runSync(() -> callback.accept(rows));
             } catch (SQLException e) {
-                rsa.getLogger().severe("Error while loading the leaderboard for " + column + " -> " + e.getMessage());
+                //refreshed on a timer, so one line each
+                rsa.getLogger().severe("Error while loading the leaderboard for " + column + ": " + describe(e));
             }
         });
     }
@@ -555,7 +599,7 @@ public class DatabaseManager extends DatabaseManagerAPI {
                     return null;
                 });
             } catch (Exception e) {
-                rsa.getLogger().severe("Database task failed: " + e.getMessage());
+                rsa.getLogger().log(Level.SEVERE, "Database task failed", e);
             }
         }
     }
@@ -583,6 +627,31 @@ public class DatabaseManager extends DatabaseManagerAPI {
         }
     }
 
+    /**
+     * Like {@link #runSync}, but never dropped: once the plugin is disabled the scheduler takes no
+     * tasks, and close() holds the main thread until this executor drains, so it runs right here.
+     */
+    private void onMainThread(Runnable runnable) {
+        if (rsa.getPlugin().isEnabled()) {
+            Bukkit.getScheduler().runTask(rsa.getPlugin(), runnable);
+        } else {
+            runnable.run();
+        }
+    }
+
+    /**
+     * The message of an exception and of every cause under it, on one line. ORMLite wraps the
+     * driver's error, so the outer message alone never says what went wrong.
+     */
+    private static String describe(Throwable t) {
+        StringBuilder sb = new StringBuilder(String.valueOf(t.getMessage()));
+        for (Throwable cause = t.getCause(); cause != null && cause != t; cause = cause.getCause()) {
+            sb.append(" <- ").append(cause.getMessage());
+            t = cause;
+        }
+        return sb.toString();
+    }
+
     @Override
     public void close() {
         //let whatever was already handed off (quit saves, history rows) finish first
@@ -598,7 +667,7 @@ public class DatabaseManager extends DatabaseManagerAPI {
         try {
             this.connectionSource.close();
         } catch (Exception e) {
-            rsa.getLogger().warning("Couldn't close the database connection: " + e.getMessage());
+            rsa.getLogger().log(Level.WARNING, "Couldn't close the database connection", e);
         }
     }
 }

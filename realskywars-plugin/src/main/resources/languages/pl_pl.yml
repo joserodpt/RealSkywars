@@ -79,6 +79,7 @@ pl_pl:
       TeamMate-Damage-Cancel: "&fNie możesz uderzyć swojego członka drużyny &9team-mate&f."
     Shop:
       Buy: "&fKupiłeś &b%name% &fza &a%coins% &ffunduszy."
+      Buy-Failed: "&cNie udało się zapisać zakupu &b%name%&c. Nie pobrano opłaty."
       Click-To-Buy: "&fKliknij tutaj, aby zakupić za &a%coins% &ffunduszy."
       Already-Bought: "&fJuż kupiłeś &b%name%&f."
       No-Permission: "&fNie &cmasz permisji &fdo zakupienia tego itemu."
