@@ -30,6 +30,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 public abstract class DatabaseManagerAPI {
@@ -55,6 +56,20 @@ public abstract class DatabaseManagerAPI {
     public abstract void saveNewGameHistory(PlayerGameHistoryRow playerGameHistoryRow, boolean async);
 
     public abstract void saveNewBoughtItem(PlayerBoughtItemsRow playerBoughtItemsRow, boolean async);
+
+    /**
+     * Saves a purchase and reports back on the main thread. Once the row is written, onSaved runs:
+     * it completes the purchase (charges the player) and returns false if it couldn't, which takes
+     * the row back out. If the row can't be written, it is taken back out and onFailure runs.
+     * Either callback may be null.
+     */
+    public void saveNewBoughtItem(PlayerBoughtItemsRow playerBoughtItemsRow, boolean async, BooleanSupplier onSaved, Runnable onFailure) {
+        //for implementations from before this overload, which can't report back
+        saveNewBoughtItem(playerBoughtItemsRow, async);
+        if (onSaved != null) {
+            onSaved.getAsBoolean();
+        }
+    }
 
     public abstract void deletePlayerData(UUID playerUUID, boolean async);
 

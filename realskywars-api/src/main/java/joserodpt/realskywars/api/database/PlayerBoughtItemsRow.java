@@ -30,7 +30,8 @@ import java.util.UUID;
 
 @DatabaseTable(tableName = "realskywars_player_bought_items")
 public class PlayerBoughtItemsRow {
-    @DatabaseField(columnName = "id", canBeNull = false, allowGeneratedIdInsert = true, generatedId = true)
+    //no allowGeneratedIdInsert: with it ORMLite binds the raw UUID instead of its string, which Connector/J 9 rejects (#56)
+    @DatabaseField(columnName = "id", canBeNull = false, generatedId = true)
     private @NotNull UUID id;
 
     @DatabaseField(columnName = "player_uuid")

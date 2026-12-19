@@ -63,6 +63,7 @@ zh_cn:
       TeamMate-Damage-Cancel: "&f你不能伤害你的&9队友&f."
     Shop:
       Buy: "&f你使用&ffor &a%coins% &f硬币购买了 &b%name%."
+      Buy-Failed: "&c无法保存你购买的 &b%name%&c。你没有被扣费。"
       Click-To-Buy: "&f点击使用&a%coins% &f硬币进行购买"
       Already-Bought: "&f你已经购买了 &b%name%&f."
       No-Permission: "&f你 &c没有权限 &f购买这个物品"

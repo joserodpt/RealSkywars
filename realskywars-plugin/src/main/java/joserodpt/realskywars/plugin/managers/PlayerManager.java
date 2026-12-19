@@ -34,11 +34,15 @@ import org.bukkit.scheduler.BukkitRunnable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static joserodpt.realskywars.api.config.TranslatableLine.TranslatableLinePlaceholder.LANGUAGE;
 import static joserodpt.realskywars.api.config.TranslatableLine.TranslatableLinePlaceholder.PLAYER;
@@ -104,15 +108,51 @@ public class PlayerManager extends PlayerManagerAPI {
             Collection<String> boughtItemsLegacy = playerDataRow.getBoughtItemsLegacy();
             if (boughtItemsLegacy != null && !boughtItemsLegacy.isEmpty()) {
                 rs.getLogger().info("Converting legacy bought items for " + player.getName());
+                //a conversion that failed half way runs again on the next join, so what already made it is skipped
+                Set<String> alreadyConverted = new HashSet<>();
+                for (PlayerBoughtItemsRow row : rs.getDatabaseManagerAPI().getPlayerBoughtItems(player)) {
+                    alreadyConverted.add(row.getItemID() + "|" + row.getCategory());
+                }
+                List<PlayerBoughtItemsRow> toConvert = new ArrayList<>();
                 for (String s : boughtItemsLegacy) {
                     String[] data = s.split("\\|");
                     if (data.length == 2) {
-                        rs.getDatabaseManagerAPI().saveNewBoughtItem(new PlayerBoughtItemsRow(p, data[0], data[1]), true);
+                        PlayerBoughtItemsRow row = new PlayerBoughtItemsRow(p, data[0], data[1]);
+                        if (alreadyConverted.add(row.getItemID() + "|" + row.getCategory())) {
+                            toConvert.add(row);
+                        }
                     }
                 }
 
-                p.saveData(RSWPlayer.PlayerData.LEGACY_BOUGHT_ITEMS_CLEAR);
-                rs.getLogger().info("Legacy bought items converted for " + player.getName() + "!");
+                //the legacy list is only cleared once every item is in the new table, or a failed write would lose it
+                AtomicInteger pending = new AtomicInteger(toConvert.size());
+                AtomicBoolean failed = new AtomicBoolean(false);
+                Runnable finish = () -> {
+                    if (pending.decrementAndGet() > 0) {
+                        return;
+                    }
+                    if (failed.get()) {
+                        rs.getLogger().warning("Some legacy bought items of " + player.getName() + " couldn't be converted. Trying again on their next join.");
+                    } else if (player.isOnline()) {
+                        //only while they're loaded: saving an unloaded player writes a blank row over theirs
+                        p.saveData(RSWPlayer.PlayerData.LEGACY_BOUGHT_ITEMS_CLEAR);
+                        rs.getLogger().info("Legacy bought items converted for " + player.getName() + "!");
+                    }
+                };
+
+                if (toConvert.isEmpty()) {
+                    pending.set(1);
+                    finish.run();
+                }
+                for (PlayerBoughtItemsRow row : toConvert) {
+                    rs.getDatabaseManagerAPI().saveNewBoughtItem(row, true, () -> {
+                        finish.run();
+                        return true;
+                    }, () -> {
+                        failed.set(true);
+                        finish.run();
+                    });
+                }
             }
 
             //end legacy data conversion
