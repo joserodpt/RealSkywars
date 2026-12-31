@@ -70,6 +70,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerPickupArrowEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
@@ -791,6 +792,21 @@ public class PlayerListener implements Listener {
         }
 
         rs.getPlayerManagerAPI().loadPlayer(e.getPlayer());
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onEnderPearlTeleport(PlayerTeleportEvent e) {
+        if (e.getCause() != PlayerTeleportEvent.TeleportCause.ENDER_PEARL || e.getTo() == null || e.getTo().getWorld() == null) {
+            return;
+        }
+        RSWMap destMap = rs.getMapManagerAPI().getMap(e.getTo().getWorld());
+        if (destMap == null) {
+            return;
+        }
+        RSWPlayer p = rs.getPlayerManagerAPI().getPlayer(e.getPlayer());
+        if (p == null || !p.isInMatch() || p.getMatch() != destMap || p.getState() != RSWPlayer.PlayerState.PLAYING) {
+            e.setCancelled(true);
+        }
     }
 
     @EventHandler
