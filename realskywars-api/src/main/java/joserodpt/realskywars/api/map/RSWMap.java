@@ -868,6 +868,17 @@ public abstract class RSWMap {
             }
         }
 
+        // Remove any in-flight ender pearls thrown by this player in the arena so a late landing
+        // cannot teleport them back into the match world after they return to the lobby.
+        if (p.getPlayer() != null && this.world != null && this.world.getWorld() != null) {
+            UUID playerId = p.getUUID();
+            for (org.bukkit.entity.EnderPearl pearl : this.world.getWorld().getEntitiesByClass(org.bukkit.entity.EnderPearl.class)) {
+                if (pearl.getShooter() instanceof Player && ((Player) pearl.getShooter()).getUniqueId().equals(playerId)) {
+                    pearl.remove();
+                }
+            }
+        }
+
         if (!kicked) {
             RealSkywarsAPI.getInstance().getLobbyManagerAPI().tpToLobby(p);
             RSWPlayerItems.LOBBY.giveSet(p);
